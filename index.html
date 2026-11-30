@@ -275,7 +275,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='30/11 21:20';
+  const VERSION='30/11 23:50';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -456,9 +456,9 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     st('f1','forma','Dividi e chiudi i pezzi','Niente pieghe e niente riposo in vaschetta: dividi subito in '+nF+' pezzi da '+gr(r.g)+' (uno per stampo), oppure in 3 palline da '+gr(r.g/3)+' per stampo. Chiudili come i panetti della pizza, un po\' allungati, e mettili in una cassetta coperta.',10,{note:'Quanto impasto in uno stampo: lunghezza × larghezza × altezza in cm, diviso 3. Per 30×10×10 fa 1.000 g, per 20×11×10 circa 730 g. Con l\'avanzo fai panini da 80-100 g.'});
     st('b1','lievitazione','Prima lievitazione dei pezzi','Coperti, a '+t1(r.bulkT)+' °C, finché raddoppiano: circa '+r.bulkMin+' minuti.',r.bulkMin,{timer:true,anim:'poke',note:'Conta il volume, non il timer: devono essere il doppio.'});
     st('pf','forma','Imburra gli stampi e forma','Imburra bene gli stampi (quelli in silicone no). Infarina appena il pezzo, schiaccialo per togliere l\'aria e stendilo in lungo. Piegalo su se stesso in tre, stendilo di nuovo largo quanto lo stampo e arrotolalo stretto, chiudendo bene sotto. Mettilo nello stampo con la chiusura in basso.',10,{note:'Con 3 palline per stampo: ognuna stesa, piegata e arrotolata a chiocciola, poi una accanto all\'altra.'});
-    st('proof','forma','Lievitazione negli stampi','Coperti, a '+t1(r.finT)+' °C, finché l\'impasto supera il bordo dello stampo: circa '+r.finMin+' minuti. Accendi il forno a 190 °C statico mezz\'ora prima.',r.finMin,{timer:true,note:'Non infornare prima che sia raddoppiato: in forno si strapperebbe.'});
+    st('proof','forma','Lievitazione negli stampi','Coperti, a '+t1(r.finT)+' °C, finché l\'impasto supera il bordo dello stampo: circa '+r.finMin+' minuti. Accendi il forno a 190 °C statico (170 °C se ventilato) mezz\'ora prima.',r.finMin,{timer:true,note:'Non infornare prima che sia raddoppiato: in forno si strapperebbe.'});
     st('sp','forno','Spennella','Sbatti un uovo con un goccio di latte e spennella la superficie con delicatezza.',2);
-    st('cuoci','forno','Cuoci il pan brioche',bakeOf(r).T+' °C statico (180-190), stampo nella parte bassa del forno, '+bakeOf(r).txt+' in tutto. Dopo 15 minuti gira lo stampo; quando è ben dorato dappertutto (circa 20 minuti) coprilo con un foglio di alluminio e finisci la cottura.',38,{timer:true,note:'Non fidarti del colore: fuori sembra pronto ma dentro può essere crudo. Con la sonda al cuore: 94-96 °C.'});
+    st('cuoci','forno','Cuoci il pan brioche',bakeOf(r).T+' °C statico (180-190), stampo nella parte bassa del forno, '+bakeOf(r).txt+' in tutto. Dopo 15 minuti gira lo stampo; quando è ben dorato dappertutto (circa 20 minuti) coprilo con un foglio di alluminio e finisci la cottura.',38,{timer:true,note:'Forno ventilato: '+(bakeOf(r).T-20)+' °C, ventola al minimo se si può, stessi tempi; controlla 5 minuti prima. Non fidarti del colore: fuori sembra pronto ma dentro può essere crudo. Con la sonda al cuore: 94-96 °C.'});
     st('telo','forno','Sforma e fai raffreddare','Sformalo subito, mettilo su una griglia e spennella la superficie con un po\' di burro fuso: diventa lucido. Taglialo da freddo.',0);
   }
   function buildPane(inp,t0,ses){
