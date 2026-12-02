@@ -92,6 +92,9 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface);padding:4px;border-radius:999px;border:1px solid var(--line)}
 .tab{font:inherit;font-weight:700;font-size:.85rem;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 2px;cursor:pointer}
 .tab.on{background:var(--ember);color:#fff}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qb{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:14px 6px;cursor:pointer}
+.qb.on{background:var(--ember);border-color:var(--ember);color:#fff}
 .fig{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 8px 4px;margin:6px 0 12px}.fig svg{width:100%;height:auto;display:block}
 #phv{position:fixed;inset:0;background:rgba(20,14,10,.94);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px}
 #phv img{max-width:100%;max-height:100%;border-radius:10px;object-fit:contain}
@@ -298,7 +301,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   }
 
   /* ---- Stato ---- */
-  const DEF={oven:'soft',lid:'chiuso',fat:'burro',targetP:'',preT:'',preH:'',bulkT:'',finT:'',prod:'teglia-classica',n:12,fmt:'60',g:'',idr:'',mixer:'mono',cap:30,room:16,flourT:'',target:21,fric:'',fridge:4,room2:18,proofT:24,start:'',bake:''};
+  const DEF={when:'start',startIn:0,oven:'soft',lid:'chiuso',fat:'burro',targetP:'',preT:'',preH:'',bulkT:'',finT:'',prod:'teglia-classica',n:12,fmt:'60',g:'',idr:'',mixer:'mono',cap:30,room:16,flourT:'',target:21,fric:'',fridge:4,room2:18,proofT:24,start:'',bake:''};
   let S=Object.assign({},DEF,store.get('lv-set')||{});
   /* ALL = tutte le lavorazioni in corso; SES = quella aperta sullo schermo (o null) */
   let ALL=store.get('lv-all')||[];
@@ -309,7 +312,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 22:10';
+  const VERSION='02/12 22:30';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -393,13 +396,14 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const Tres=P.tz||P.br?Tw:Tw>30?28:Tw,Tmain=Tcap!=null?40:P.tz||P.br?Tw:(Tw-0.08*Tres)/0.92;
     const mixMin=P.br?3+12+1:P.tz?5+10+3+6+15+1:(P.pre||P.cassetta||P.custom?0:20)+3+4+3+5+6+1+15,shapeMin=P.br?15+3:P.tz?10+2+5:10+15+10;
     const after=mixMin+(N-1)*mx.work+bulkMin+5+shapeMin+finMin,preMin=P.pre?5+preH*60:0;
-    const want=new Date(inp.bake).getTime();
-    return {pane:true,P:P,mx:mx,n:n,g:g,idr:idr,total:total,capG:capG,N:N,room:room,flT:flT,tgt:tgt,fric:fric,
+    const offs=inp.when==='bake'?0:Math.max(0,+inp.startIn||0),lead=offs+preMin+after;
+    const want=inp.when==='bake'?new Date(inp.bake).getTime():t0+lead*60000;
+    return {pane:true,offs:offs,P:P,mx:mx,n:n,g:g,idr:idr,total:total,capG:capG,N:N,room:room,flT:flT,tgt:tgt,fric:fric,
       preT:preT,preH:preH,bulkT:bulkT,finT:finT,bulkMin:bulkMin,finMin:finMin,preY:preY,
       fl:fl,ac:ac,sa:fl*saP,ol:fl*olP/100,bu:fl*buP/100,uo:fl*uoP,rxFl:rxFl,rxAc:rxAc,rxT:rxT,butter:butter,fatP:fatP,lid:!!(P.cassetta&&inp.lid!=='aperto'),ma:fl*P.malto/100,lv:mainLv+preLv,yPct:yTot,
       preFl:preFl,preAc:preAc,preLv:preLv,mainFl:mainFl,mainAc:mainAc,mainLv:mainLv,
       k:k,Tafter:Tafter,Tmix:Tmix,Tw:Tw,Tres:Tres,Tmain:Tmain,Tcap:Tcap,
-      bake:t0+(preMin+after)*60000,want:want,ideal:want-(preMin+after)*60000,leadMin:preMin+after,
+      bake:t0+lead*60000,want:want,ideal:want-(preMin+after)*60000,leadMin:lead,
       fr:4,r2:20,pT:finT,outMin:0,proofMin:finMin,hoursY:preH,fiPred:t0,out:t0,foldOn:false,nChk:0};
   }
   /* Forno: le temperature delle ricette sono per statico; ventilato -20 °C, ventilato soft (ventola lenta) -10 °C */
@@ -523,6 +527,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const P=r.P,N=r.N,res=Math.round(r.mainAc/N*0.08/10)*10,pre=P.pre,PN=pre==='biga'?'biga':'poolish',vn=Math.max(1,Math.ceil(r.total/6000));
     const tm=Math.round(clamp(r.Tmain,0,60)),tr=Math.round(clamp(r.Tres,0,30)),nF=r.n;
     const L=[],T={timer:true},st=(id,phase,h,p,dur,o)=>L.push(Object.assign({id:id,phase:phase,h:h,p:p,dur:dur,timer:false},o||{}));
+    {const o=inp.when==='bake'?0:Math.max(0,+inp.startIn||0);if(o>0)st('pr0','pre','Prepara gli ingredienti','Tira fuori e pesa tutto: farina, liquidi, lievito, sale'+(r.uo>0?', uova':'')+(r.bu>0?', burro (morbido)':'')+'. Tra poco si impasta.',0,{waitH:o/60,note:'Se sei pronto prima, premi Già fatto e si parte subito.'})}
     if(P.br)brSteps(r,st,N,T,nF);else if(P.tz)tzSteps(r,st,N,T,nF);else{
     if(pre==='poolish'){
       st('pp','pre','Prepara il poolish','In una vaschetta mescola '+gr(r.preFl)+' di farina e '+gr(r.preAc)+' di acqua a circa 22 °C, in cui hai sciolto '+gr1(r.preLv)+' di lievito fresco. Basta un cucchiaio: deve venire una pastella liscia, senza grumi.',5,{note:'Copri con pellicola e lascialo a '+t1(r.preT)+' °C. Lascia spazio: triplica di volume.'});
@@ -720,6 +725,10 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       '<li><b>In teglia a '+t1(r.pT)+' °C:</b> '+r.proofMin+' minuti di lievitazione.</li></ul>';
   }
   function timeMsg(r,t0){
+    if(r.pane&&S.when!=='bake'&&!SES){
+      const st0=Date.now()+r.offs*60000;
+      return {txt:(r.offs?'Inizi alle <b>'+hm(st0)+'</b> (tra '+r.offs+' minuti): ti avviso io. ':'Inizi <b>adesso</b>. ')+'Inforni verso <b>'+fmtT(r.bake)+'</b>.'};
+    }
     if(r.pane){
       if(!isFinite(r.want))return {bad:true,block:true,txt:'Imposta l\'ora in cui vuoi infornare.'};
       const late=r.ideal<Date.now()-5*60000;
@@ -1141,10 +1150,12 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       '<h3 class="grp">Frigo e giorno del forno</h3><div class="grid">'+fld('Frigo (°C)','fridge',S.fridge,'min="0" max="10" step="0.5" inputmode="decimal"')+
       fld('Dove si acclimata (°C)','room2',S.room2,'step="0.5" inputmode="decimal"')+fld('Dove lievitano le teglie (°C)','proofT',S.proofT,'step="0.5" inputmode="decimal"')+'</div>'),
      der:()=>''},
-    {html:r=>r.pane?'<h1>Quando?</h1><label>Ora in cui vuoi infornare<input type="datetime-local" data-k="bake" value="'+S.bake+'"></label><div id="der" class="stack"></div>':'<h1>Quando?</h1><label>Ora di infornata<input type="datetime-local" data-k="bake" value="'+S.bake+'"></label>'+
+    {html:r=>r.pane?'<h1>Quando?</h1><div class="chips"><button type="button" class="chip'+(S.when!=='bake'?' on':'')+'" data-when="start"><b>Parto io</b><span>Dimmi tra quanto inizi</span></button><button type="button" class="chip'+(S.when==='bake'?' on':'')+'" data-when="bake"><b>Inforno a un\'ora precisa</b><span>L\'app ti dice quando iniziare</span></button></div>'+
+      (S.when==='bake'?'<label>Ora in cui vuoi infornare<input type="datetime-local" data-k="bake" value="'+S.bake+'"></label>':
+      '<div class="quick">'+[[0,'Adesso'],[15,'Tra 15 min'],[20,'Tra 20 min'],[30,'Tra 30 min'],[60,'Tra 1 ora']].map(q=>'<button type="button" class="qb'+((+S.startIn||0)===q[0]?' on':'')+'" data-startin="'+q[0]+'">'+q[1]+'</button>').join('')+'</div>')+'<div id="der" class="stack"></div>':'<h1>Quando?</h1><label>Ora di infornata<input type="datetime-local" data-k="bake" value="'+S.bake+'"></label>'+
       '<label>Inizio impasto previsto<input type="datetime-local" data-k="start" value="'+S.start+'"></label>'+
       '<button type="button" class="btn ghost small" data-act="startnow">Inizio adesso</button><div id="der" class="stack"></div>',
-     der:(r,t0)=>{const m=timeMsg(r,t0);return '<p class="msg'+(m.bad?' bad':'')+'">'+m.txt+'</p><p class="sub">'+(r.pane?'Gli orari partono da quando premi Inizia: torna qui all\'ora indicata.':'L\'orario vero di inizio lo fissi quando premi Inizia.')+'</p>'}},
+     der:(r,t0)=>{const m=timeMsg(r,t0);return '<p class="msg'+(m.bad?' bad':'')+'">'+m.txt+'</p><p class="sub">'+(r.pane?(S.when==='bake'?'Gli orari partono da quando premi Inizia: torna qui all\'ora indicata.':(+S.startIn?'Puoi premere Inizia già adesso: parte l\'attesa e ti avviso quando è ora di impastare.':'Gli orari partono da quando premi Inizia.')):'L\'orario vero di inizio lo fissi quando premi Inizia.')+'</p>'}},
     {html:(r,t0)=>{const m=timeMsg(r,t0);return '<h1>Riepilogo</h1><p class="msg'+(m.bad?' bad':'')+'">'+m.txt+'</p>'+
       '<h3 class="grp">'+(r.pane&&(r.P.tz||r.P.br||r.P.milk===100)?'Latte':'Acqua')+' e temperatura</h3>'+waterHtml(r)+'<h3 class="grp">Dosi</h3>'+doseHtml(r)+'<h3 class="grp">Tempi</h3>'+laterHtml(r)+
       '<p class="sub">Premendo Inizia le dosi si fissano e parte il primo passaggio. Ogni dose te la ripeto nel passaggio in cui serve.</p>'},der:()=>''}
@@ -1557,7 +1568,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   function complete(id){SES.done[id]=Date.now();if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
   function readT(){const d=$('tD'),a=$('tA'),e={};if(d&&d.value!==''&&isFinite(+d.value))e.dough=+d.value;if(a&&a.value!==''&&isFinite(+a.value))e.amb=+a.value;return e}
   document.addEventListener('click',e=>{
-    const t=e.target.closest('[data-act],[data-tab],[data-toggle],[data-mixer],[data-brshape],[data-oven],[data-weigh],[data-impshape],[data-fat],[data-lid],[data-open],[data-ans],[data-rate],[data-place],[data-hist]');if(!t)return;
+    const t=e.target.closest('[data-act],[data-tab],[data-toggle],[data-mixer],[data-when],[data-startin],[data-brshape],[data-oven],[data-weigh],[data-impshape],[data-fat],[data-lid],[data-open],[data-ans],[data-rate],[data-place],[data-hist]');if(!t)return;
     if(t.dataset.ans&&SES){
       const [sid,q,i]=t.dataset.ans.split('|'),k=sid+':'+q;SES.q=SES.q||{};
       if(SES.q[k]===+i)delete SES.q[k];else{SES.q[k]=+i;const o=QDEF[q].o[+i];if(q==='vol'&&o[3]!=null)addLog(SES,{k:'v',v:o[3]})}
@@ -1571,6 +1582,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     if(t.dataset.fat){S.fat=t.dataset.fat;saveS();render();return}
     if(t.dataset.weigh){const [k,i]=t.dataset.weigh.split('|');WEIGH[k]=WEIGH[k]||{};WEIGH[k][i]=!WEIGH[k][i];t.classList.toggle('ok');return}
     if(t.dataset.brshape){S.brShape=t.dataset.brshape;S.g='';S.n=S.brShape==='palline'?28:4;saveS();render();return}
+    if(t.dataset.when){S.when=t.dataset.when;saveS();render();return}
+    if(t.dataset.startin!=null){S.startIn=+t.dataset.startin;saveS();render();return}
     if(t.dataset.oven){S.oven=t.dataset.oven;saveS();render();return}
     if(t.dataset.impshape&&IMP){IMP.shape=t.dataset.impshape;render();return}
     if(t.dataset.lid){S.lid=t.dataset.lid;saveS();render();return}
