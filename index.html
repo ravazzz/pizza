@@ -92,6 +92,11 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface);padding:4px;border-radius:999px;border:1px solid var(--line)}
 .tab{font:inherit;font-weight:700;font-size:.85rem;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 2px;cursor:pointer}
 .tab.on{background:var(--ember);color:#fff}
+.fig{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 8px 4px;margin:6px 0 12px}.fig svg{width:100%;height:auto;display:block}
+#phv{position:fixed;inset:0;background:rgba(20,14,10,.94);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px}
+#phv img{max-width:100%;max-height:100%;border-radius:10px;object-fit:contain}
+#phv span{position:absolute;top:14px;right:16px;color:#fff;font-size:2rem;line-height:1}
+.ph[data-ph]{cursor:zoom-in}
 .hl{color:var(--ember);font-weight:700;white-space:nowrap}
 .grid>label{display:flex;flex-direction:column;justify-content:space-between}
 em.def{display:inline;font-style:normal;font-size:.62rem;font-weight:700;color:var(--muted);background:rgba(0,0,0,.05);border-radius:6px;padding:1px 6px;margin-left:6px;text-transform:uppercase;letter-spacing:.06em}
@@ -288,7 +293,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 11:40';
+  const VERSION='02/12 15:30';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -512,14 +517,14 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     st('b2','lievitazione','Giro di pieghe','Con le mani bagnate tira un lembo verso l\'alto e ripiegalo sul centro, gira di un quarto e ripeti: 4 pieghe. Ricopri.',2,{anim:'fold'});
     st('b3','lievitazione','Puntata, seconda parte','Ancora '+(r.bulkMin-half)+' minuti a '+t1(r.bulkT)+' °C.',r.bulkMin-half,{timer:true,note:'Deve crescere di circa la metà e mostrare bolle ai lati.'});
     if(P.cassetta)st('f1','forma','Ungi gli stampi e dividi','Ungi bene stampi e coperchi. Rovescia l\'impasto sul piano leggermente unto e taglia '+nF+' pezzi da '+gr(r.g)+' (pesali). Arrotondali e copri con un telo.',10,{note:'Peso giusto per uno stampo da 30×10×10 cm: circa 950 g (Sorrentino ne mette 1 kg nel 32×10×10). Per altri stampi conta circa 0,3 g per cm³ di volume.'});
-    else st('f1','forma','Dividi e preforma','Rovescia sul piano leggermente infarinato. Taglia '+nF+' pezzi da '+gr(r.g)+' (pesali). Arrotola ogni pezzo in un cilindro corto, giuntura sotto, e copri con un telo.',10,{note:'Usa poca farina: troppa impedisce di chiudere bene i filoni.'});
-    st('f2','forma','Riposo dei pezzi','Lasciali coperti 15 minuti: si rilassano e poi si allungano senza strapparsi.',15,T);
+    else st('f1','forma','Dividi e pre-forma: NON sono ancora i filoni','Rovescia sul piano leggermente infarinato. Taglia '+nF+' pezzi da '+gr(r.g)+' (pesali). Per ogni pezzo fai solo un rotolo corto e morbido, lungo una spanna: piegalo su se stesso due volte, senza schiacciarlo e senza allungarlo. Giuntura sotto, copri con un telo.',10,{fig:'pre',note:'Il filone vero si fa dopo, tra 15 minuti. Se lo formi subito il glutine è ancora teso: l\'impasto si strappa e la superficie viene rugosa. Usa poca farina: troppa impedisce di chiudere bene.'});
+    st('f2','forma','Riposo dei pezzi: non toccarli','Lasciali coperti 15 minuti. Si rilassano, e dopo si allungano in filone senza strapparsi.',15,{timer:true,fig:'rip'});
     if(P.cassetta)st('pf','forma','Forma e metti negli stampi','Stendi ogni pezzo in un rettangolo lungo quanto lo stampo, arrotolalo stretto dal lato corto e chiudi bene la giuntura. Mettilo nello stampo con la giuntura sotto e premi leggermente perché arrivi agli angoli.',10,{note:'In alternativa dividi ogni pezzo in 3 palline uguali e mettile una accanto all\'altra: viene più alto e regolare.'});
-    else st('pf','forma','Forma i filoni','Schiaccia ogni pezzo in un rettangolo, arrotolalo stretto dal lato lungo premendo con i pollici, chiudi bene la giuntura e allunga rotolando con i palmi fino a 30 cm circa. Su teglia con carta forno, giuntura sotto, distanziati.',10);
+    else st('pf','forma','Adesso forma i filoni','Ora sì: schiaccia ogni pezzo in un rettangolo, arrotolalo stretto dal lato lungo premendo con i pollici, chiudi bene la giuntura e allunga rotolando con i palmi fino a 30 cm circa. Su teglia con carta forno, giuntura sotto, distanziati.',10,{fig:'fil'});
     if(P.cassetta)st('proof','forma','Lievitazione negli stampi','In cella a '+t1(r.finT)+' °C, modalità umida, stampi aperti, per circa '+r.finMin+' minuti. Accendi il forno a '+ovTxt(r,bk.T)+' 30 minuti prima.',r.finMin,{timer:true,note:r.lid?'Pronto quando l\'impasto arriva a 1 cm dal bordo dello stampo: allora chiudi il coperchio e inforna. Non aspettare di più, o il coperchio schiaccia l\'impasto.':'Pronto quando l\'impasto supera il bordo di 1-2 cm. Spennellalo delicatamente con '+(r.butter?'burro fuso tiepido':'un filo d\'olio')+' (o latte) appena prima di infornare.'});
     else st('proof','forma','Lievitazione finale','In cella a '+t1(r.finT)+' °C, modalità umida, per circa '+r.finMin+' minuti. Accendi il forno a '+ovTxt(r,bk.T)+' 30 minuti prima.',r.finMin,{timer:true,anim:'poke',note:'Pronti quando sono quasi raddoppiati e l\'impronta del dito torna su piano piano. Per una crosta più morbida e lucida spennellali con un po\' di latte o un filo d\'olio.'});
     if(P.cassetta)st('cuoci','forno','Cuoci il pane in cassetta',ovTxt(r,bk.T)+', stampi '+(r.lid?'chiusi col coperchio':'aperti')+', '+bk.txt+'. Cotto quando la sonda al cuore segna 95-96 °C.',bk.m,{timer:true,note:r.lid?'Negli ultimi 5 minuti puoi togliere il coperchio per controllare il colore.':'Se la cupola si colora troppo presto, coprila con un foglio di alluminio.'});
-    else st('cuoci','forno','Cuoci i filoni',ovTxt(r,bk.T)+', senza vapore, '+bk.txt+'. Sono cotti quando la sonda al cuore segna 96-98 °C, o battendo sotto suonano vuoto.',38,{timer:true,note:'Se si colorano troppo presto, abbassa a 165 °C. Più alta è la temperatura, più la crosta diventa dura.'});
+    else st('cuoci','forno','Cuoci i filoni',ovTxt(r,bk.T)+', senza vapore, '+bk.txt+'. Sono cotti quando la sonda al cuore segna 96-98 °C, o battendo sotto suonano vuoto.',38,{timer:true,note:'Se si colorano troppo presto, abbassa di 10 °C. Più alta è la temperatura, più la crosta diventa dura.'});
     if(P.cassetta)st('telo','forno','Sforma, spennella e fai raffreddare','Togli subito il pane dagli stampi, spennella tutta la superficie con '+(r.butter?'burro fuso':'un filo d\'olio')+' finché è caldo e mettilo su una griglia coperto con un telo: la crosta resta morbida e lucida. Taglialo solo da freddo, dopo almeno un\'ora.',0,{note:'Bastano 20-30 g di '+(r.butter?'burro fuso':'olio')+' per tutti gli stampi.'});
     else st('telo','forno','Copri i filoni con un telo','Appena sfornati coprili con un telo pulito mentre raffreddano: il vapore ammorbidisce la crosta. Non tagliarli prima di 30 minuti.',0);
     }
@@ -733,8 +738,17 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   let natSig='';
   function natSync(ev){if(!NAT)return;const sg=JSON.stringify(ev);if(sg===natSig)return;natSig=sg;try{NAT.setAlarms(sg)}catch(e){}}
   function natSave(name,mime,txt){try{return !!NAT.saveFile(name,mime,txt)}catch(e){return false}}
+  /* Foto: tocca per vederla grande, tocca di nuovo per chiudere */
+  document.addEventListener('click',e=>{
+    const v=document.getElementById('phv');if(v){v.remove();e.stopPropagation();return}
+    const im=e.target.closest&&e.target.closest('img[data-ph]');if(!im||!im.src)return;
+    if(im.closest('[data-hist]'))return;
+    e.stopPropagation();e.preventDefault();
+    const d=document.createElement('div');d.id='phv';d.innerHTML='<img alt="Foto"><span>×</span>';d.firstChild.src=im.src;document.body.appendChild(d);
+  },true);
   window.lvNotif=function(){lastSig='';render()};
   window.lvBack=function(){
+    {const v=document.getElementById('phv');if(v){v.remove();return true}}
     if(SES&&view==='sum'){view='now';confirmEnd=false;render();return true}
     if(!SES&&screen==='wiz'&&wiz>0){wiz--;render();return true}
     if(SES||screen!=='home'){SES=null;screen='home';IMP=null;bkMsg='';view='now';confirmEnd=false;releaseAwake();render();return true}
@@ -1032,6 +1046,17 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     return L;
   }
   let WEIGH={};
+  /* Schema dei tre momenti della formatura: pre-forma, riposo, filone */
+  function figHtml(f){
+    if(!f)return '';
+    const on=k=>k===f,col=k=>on(k)?'#d9561a':'#c9b8a6',op=k=>on(k)?1:.55;
+    const lab=(x,t,k)=>'<text x="'+x+'" y="112" text-anchor="middle" font-size="12" font-weight="'+(on(k)?700:500)+'" fill="'+(on(k)?'#231a14':'#8a7d72')+'">'+t+'</text>';
+    return '<div class="fig"><svg viewBox="0 0 360 122" role="img" aria-label="Pre-forma, riposo, filone">'+
+      '<g opacity="'+op('pre')+'"><ellipse cx="55" cy="62" rx="40" ry="22" fill="#f3e3cc" stroke="'+col('pre')+'" stroke-width="3"/><path d="M30 62 q25 -14 50 0" fill="none" stroke="'+col('pre')+'" stroke-width="2"/>'+lab(55,'1 · rotolo corto','pre')+'<text x="55" y="30" text-anchor="middle" font-size="11" fill="#8a7d72">una spanna</text></g>'+
+      '<g opacity="'+op('rip')+'"><ellipse cx="160" cy="64" rx="42" ry="20" fill="#f3e3cc" stroke="'+col('rip')+'" stroke-width="3"/><path d="M128 46 q32 -14 64 0" fill="none" stroke="'+col('rip')+'" stroke-width="2" stroke-dasharray="4 4"/><text x="160" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="'+col('rip')+'">15′</text>'+lab(160,'2 · riposo coperto','rip')+'</g>'+
+      '<g opacity="'+op('fil')+'"><rect x="226" y="52" width="124" height="22" rx="11" fill="#f3e3cc" stroke="'+col('fil')+'" stroke-width="3"/><line x1="234" y1="30" x2="342" y2="30" stroke="#8a7d72" stroke-width="1.5"/><text x="288" y="25" text-anchor="middle" font-size="11" fill="#8a7d72">30 cm</text>'+lab(288,'3 · filone','fil')+'</g>'+
+      '<path d="M100 62 l10 0 m-4 -4 l4 4 l-4 4 M206 62 l12 0 m-4 -4 l4 4 l-4 4" stroke="#8a7d72" stroke-width="2" fill="none"/></svg></div>';
+  }
   function weighHtml(s){
     const L=weighItems(s.p);if(L.length<2)return '';
     const k=SES?SES.t0+':'+s.id:s.id;WEIGH[k]=WEIGH[k]||{};
@@ -1043,7 +1068,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     if(stt.mode==='wait'){
       h='<div class="lbl">In attesa · niente da fare adesso</div><div class="cd" id="cd"></div><p class="sub">Prossimo passaggio: '+fmtT(s.at)+'</p><h1>'+s.h+'</h1><p class="txt">'+s.p+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
     }else{
-      h='<div class="lbl">Adesso · passaggio '+(stt.idx+1)+' di '+n+'</div><h1>'+s.h+'</h1>'+weighHtml(s)+'<p class="txt">'+hlNums(s.p)+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
+      h='<div class="lbl">Adesso · passaggio '+(stt.idx+1)+' di '+n+'</div><h1>'+s.h+'</h1>'+figHtml(s.fig)+weighHtml(s)+'<p class="txt">'+hlNums(s.p)+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
       if(s.timer)h+='<div class="clockbox '+stt.mode+'"><span class="cd" id="cd"></span><button type="button" class="btn ghost small" data-act="retimer">Riavvia timer</button></div>'+
         (stt.mode==='over'?'<p class="msg good">Tempo scaduto. Quando hai finito, premi Fatto.</p>':'<p class="sub">Non serve aspettare il timer: se hai già finito, premi Fatto.</p>');
       if(s.meas)h+='<label>Temperatura misurata (°C)<input type="number" data-meas step="0.5" inputmode="decimal" value="'+(SES.meas||'')+'" placeholder="es. 21"></label><div id="measmsg" class="stack">'+measHtml(P.r)+'</div>';
