@@ -97,6 +97,8 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 #phv img{max-width:100%;max-height:100%;border-radius:10px;object-fit:contain}
 #phv span{position:absolute;top:14px;right:16px;color:#fff;font-size:2rem;line-height:1}
 .ph[data-ph]{cursor:zoom-in}
+.phs.mini{display:flex;gap:6px;margin:6px 0 2px 44px;grid-template-columns:none}.phs.mini .ph{width:56px;height:56px}
+.tabs .tab{padding-left:8px;padding-right:8px}
 .hl{color:var(--ember);font-weight:700;white-space:nowrap}
 .grid>label{display:flex;flex-direction:column;justify-content:space-between}
 em.def{display:inline;font-style:normal;font-size:.62rem;font-weight:700;color:var(--muted);background:rgba(0,0,0,.05);border-radius:6px;padding:1px 6px;margin-left:6px;text-transform:uppercase;letter-spacing:.06em}
@@ -293,7 +295,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 15:30';
+  const VERSION='02/12 15:40';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1110,7 +1112,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     return '<h3 class="grp">Misure registrate</h3><ul class="rules">'+l.map(e=>'<li><b>'+fmtT(e.t)+'</b> · '+(e.k==='out'?'tirato fuori dal frigo':e.k==='in'?'messo in frigo':e.k==='v'?'volume osservato: '+Math.round(e.v*100)+'% del raddoppio':'misura')+(e.p?' · '+esc(e.p):'')+(e.dough!=null?' · impasto '+t1(e.dough)+' °C':'')+(e.amb!=null?' · ambiente '+t1(e.amb)+' °C':'')+'</li>').join('')+'</ul>';
   }
   function sumHtml(P,stt){
-    const tabs=[['steps','Passaggi'],['dosi','Dosi'],['temp','Temperature'],['altro','Altro']];
+    const nPh=(SES.photos||[]).length;
+    const tabs=[['steps','Passaggi'],['foto','Foto'+(nPh?' ('+nPh+')':'')],['dosi','Dosi'],['temp','Temp.'],['altro','Altro']];
     let h='<div class="tabs">'+tabs.map(t=>'<button type="button" class="tab'+(sumTab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
     const r=P.r;
     if(sumTab==='steps'){
@@ -1120,9 +1123,15 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
         const dn=!!SES.done[s.id],cur=i===stt.idx;
         const when=dn?'fatto alle '+hm(SES.done[s.id]):cur&&stt.mode!=='wait'?'adesso':s.wait?fmtT(s.at):'circa '+fmtT(s.plan);
         h+='<li class="row'+(dn?' done':'')+(cur?' cur':'')+'"><button type="button" class="chk'+(dn?' on':'')+'" data-toggle="'+s.id+'" aria-pressed="'+dn+'" aria-label="'+(dn?'Fatto':'Da fare')+': '+s.h+'"></button>'+
-          '<details><summary><span class="when">'+when+'</span><b>'+s.h+'</b></summary><p>'+s.p+'</p>'+(s.note?'<p>'+s.note+'</p>':'')+'</details></li>';
+          '<details><summary><span class="when">'+when+'</span><b>'+s.h+'</b></summary><p>'+s.p+'</p>'+(s.note?'<p>'+s.note+'</p>':'')+'</details>'+((()=>{const t=thumbs(SES,s.id);return t?'<div class="phs mini">'+t+'</div>':''})())+'</li>';
       });
       h+='</ul><p class="sub">Tocca un passaggio per leggere i dettagli, il cerchio per segnarlo fatto o da rifare.</p>';
+    }else if(sumTab==='foto'){
+      const L=SES.photos||[],byStep={};L.forEach(p=>{(byStep[p.s]=byStep[p.s]||[]).push(p)});
+      const name=k=>{const x=P.steps.find(z=>z.id===k);return x?x.h:'Altre foto'};
+      h+=L.length?Object.keys(byStep).map(k=>'<h3 class="grp">'+esc(name(k))+'</h3><div class="phs">'+byStep[k].map(p=>'<img class="ph" data-ph="'+p.k+'" alt="Foto">').join('')+'</div>').join('')+'<p class="sub">Tocca una foto per vederla grande.</p>'
+        :'<p class="msg">Nessuna foto ancora. Puoi aggiungerle in ogni passaggio, con "Aggiungi foto".</p>';
+      h+='<div class="stack">'+photoBlock(stt.s?stt.s.id:'altro').replace(/<div class="phs">[\s\S]*?<\/div>/,'')+'</div>';
     }else if(sumTab==='dosi'){
       const st=strength(SES);
       h+='<h2>'+r.P.name+'</h2>'+doseHtml(r)+(st?'<p class="msg">Dalle tue risposte la farina sembra <b>'+sLabel(st)+'</b> ('+st.n+' risposte).</p>':'')+rulesHtml(r);
