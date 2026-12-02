@@ -221,6 +221,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const MIXERS={
     mono:{name:'Spirale a una velocità',d:'Come la Cuppone',cap:30,fric:5,cv:6,work:25,
       rule:'Una sola velocità: si lavora a intervalli e si controlla l\'incordatura con la prova del velo. Conta 12-16 minuti di lavoro effettivo. Il rompipasta al centro va sempre tenuto montato.'},
+    mono20:{name:'Spirale 20 kg senza rompipasta',d:'Una velocità, la seconda',cap:20,fric:4,cv:5,work:25,noBar:true,
+      rule:'Senza rompipasta l\'impasto tende ad avvolgersi sul gancio e a girare senza essere lavorato: ogni 3-4 minuti ferma, staccalo e giralo sotto sopra. Conta 3-5 minuti in più. Rende meglio tra metà e tre quarti di vasca; con impasti duri e poca acqua fatica.'},
     spirale2:{name:'Spirale a due velocità',d:'1ª amalgama, 2ª incorda',cap:30,fric:8,cv:6,work:25,
       rule:'Prima velocità per amalgamare e assorbire, seconda solo 3-5 minuti per incordare. La seconda scalda molto.'},
     forcella:{name:'Forcella',d:'Lavora piano, scalda poco',cap:20,fric:3,cv:5,work:30,
@@ -286,7 +288,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 11:30';
+  const VERSION='02/12 11:40';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -533,6 +535,11 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     return {r:r,steps:L,fi:t0,out:t0,F:null,nT:0,nF:nF,paneG:r.total};
   }
   function build(inp,t0,ses){
+    const B=build0(inp,t0,ses),mx=MIXERS[inp.mixer]||{};
+    if(mx.noBar)B.steps.forEach(x=>{if(x.phase==='impasto'&&x.timer&&x.dur>=4&&!/ferma la macchina|riposa|autolisi|raffredda/i.test(x.h+' '+x.p)&&!/Senza rompipasta/.test(x.note||''))x.note=(x.note?x.note+' ':'')+'Senza rompipasta: se l\'impasto si avvolge sul gancio e gira a vuoto, ferma, staccalo e giralo.'});
+    return B;
+  }
+  function build0(inp,t0,ses){
     if(isPane(inp.prod))return buildPane(inp,t0,ses);
     const r=compute(inp,t0,ses&&ses.fz?ses.fz.yPct:0);r.oven=inp.oven||'soft';
     if(ses&&ses.fz)FZ.forEach(k=>{r[k]=ses.fz[k]});
@@ -635,7 +642,9 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const pct=Math.round(r.total/r.N/r.capG*100);
     let h='';
     if(r.N>1)h+='<p class="msg">Servono <b>'+r.N+' lotti</b>: l\'impasto totale supera la capacità.</p>';
-    if(pct<25)h+='<p class="msg bad"><b>Carico basso ('+pct+'%).</b> Il gancio ha poca presa: allunga di qualche minuto e fai le pieghe in vaschetta.</p>';
+    if(r.mx.noBar&&pct<40)h+='<p class="msg bad"><b>Carico basso ('+pct+'%).</b> Senza rompipasta l\'impasto gira col gancio senza lavorare: meglio almeno 8-10 kg, oppure usa la Cuppone.</p>';
+    else if(r.mx.noBar&&pct>85)h+='<p class="msg"><b>Vasca molto piena ('+pct+'%).</b> L\'impasto risale sul gancio: tienilo d\'occhio e staccalo spesso.</p>';
+    else if(pct<25)h+='<p class="msg bad"><b>Carico basso ('+pct+'%).</b> Il gancio ha poca presa: allunga di qualche minuto e fai le pieghe in vaschetta.</p>';
     else if(pct<40)h+='<p class="msg"><b>Carico moderato ('+pct+'%).</b> Controlla l\'incordatura prima di fermarti e fai le pieghe in vaschetta.</p>';
     else h+='<p class="msg good"><b>Carico buono ('+pct+'%).</b></p>';
     return h;
@@ -1380,7 +1389,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   function complete(id){SES.done[id]=Date.now();if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
   function readT(){const d=$('tD'),a=$('tA'),e={};if(d&&d.value!==''&&isFinite(+d.value))e.dough=+d.value;if(a&&a.value!==''&&isFinite(+a.value))e.amb=+a.value;return e}
   document.addEventListener('click',e=>{
-    const t=e.target.closest('[data-act],[data-tab],[data-toggle],[data-mixer],[data-fat],[data-lid],[data-open],[data-ans],[data-rate],[data-place],[data-hist]');if(!t)return;
+    const t=e.target.closest('[data-act],[data-tab],[data-toggle],[data-mixer],[data-oven],[data-weigh],[data-impshape],[data-fat],[data-lid],[data-open],[data-ans],[data-rate],[data-place],[data-hist]');if(!t)return;
     if(t.dataset.ans&&SES){
       const [sid,q,i]=t.dataset.ans.split('|'),k=sid+':'+q;SES.q=SES.q||{};
       if(SES.q[k]===+i)delete SES.q[k];else{SES.q[k]=+i;const o=QDEF[q].o[+i];if(q==='vol'&&o[3]!=null)addLog(SES,{k:'v',v:o[3]})}
