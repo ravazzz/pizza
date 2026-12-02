@@ -225,6 +225,11 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
      Pezzi a raddoppio (1 h 30), forma, stampo fino a superare il bordo (1 h 30), uovo e latte, 190 °C statico in basso 35-40 min.
      Peso nello stampo: volume in cm³ diviso 3. */
   PANE['pan-brioche-tz']={type:'pane',cassetta:true,tz:true,name:'Pan brioche · tang zhong',d:'Ricetta di Malati di pizza: un roux di latte e farina rende la mollica sofficissima e la fa durare di più. Burro 20%, zucchero 10%, niente uova nell\'impasto. Circa 4 ore compreso il roux.',idr:70,milk:100,olio:0,burro:20,malto:10,sale:1.4,rxF:5,rxL:25,tgt:26,yMain:5,bulk:80,fin:55,g:1000,w:{}};
+  /* Brioche al latte (merendine), da un video: 1 kg manitoba, 650 ml latte intero (un po' alla volta), 3 uova, 100 g zucchero,
+     1 cucchiaio di miele, 15 g sale, 50 g lievito, scorza di limone e arancia (o mandarino). Niente burro.
+     Puntata in contenitore chiuso fino al raddoppio, pezzi in teglia fino al raddoppio con spruzzi d'acqua,
+     uovo e latte + zucchero sopra, 190 °C statico 15-20 minuti. */
+  PANE['brioche-latte']={type:'pane',br:true,name:'Brioche al latte (merendine)',d:'Merendine soffici col latte e le uova, senza burro, profumate di agrumi. Spennellate con uovo e latte e zucchero sopra. Circa 3 ore e mezza.',idr:65,milk:100,olio:0,burro:0,malto:12,sale:1.5,uova:15,tgt:26,yMain:5,bulk:60,fin:40,g:70,w:{}};
   /* Ricette incollate dall'utente: salvate solo nel telefono */
   let MINE=store.get('lv-ric')||[];
   const saveMine=()=>store.set('lv-ric',MINE);
@@ -304,7 +309,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 20:50';
+  const VERSION='02/12 21:50';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -372,7 +377,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const r5=x=>Math.round(x/5)*5;
     const bulkMin=r5(clamp(P.bulk*fRate(25)/fRate(bulkT),30,300)),finMin=r5(clamp((P.fin||50)*fRate(30)/fRate(finT),30,180));
     const preY=P.pre?clamp(P.preY0*Math.pow(P.preH0/preH,1.1)*fRate(P.preT0)/fRate(preT),P.pre==='biga'?0.2:0.02,P.pre==='biga'?3:1):0;
-    const buP=P.tz?P.burro:P.custom?(P.burro||0):P.cassetta?(inp.fat!=='olio'?P.burro:0):0,olP=P.custom?(P.olio||0):P.cassetta?(inp.fat!=='olio'?0:P.olioAlt):P.olio;
+    const buP=P.tz?P.burro:P.custom||P.br?(P.burro||0):P.cassetta?(inp.fat!=='olio'?P.burro:0):0,olP=P.custom||P.br?(P.olio||0):P.cassetta?(inp.fat!=='olio'?0:P.olioAlt):P.olio;
     const butter=buP>0,fatP=buP+olP,saP=(P.sale||2)/100,uoP=(P.uova||0)/100;
     const yTot=P.yMain+(P.pre?preY*P.preF/100:0);
     const fl=total/(1+idr+saP+fatP/100+uoP+P.malto/100+yTot/100),ac=fl*idr;
@@ -385,8 +390,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     let Tw=(Tmix*(Cf+Cw+Cv+Cp+Cr)-Cf*flT-Cv*room-Cp*preT-Cr*rxT)/Cw,Tcap=null;
     /* acqua oltre 40 °C non si usa: si mette a 40 e si stima la temperatura che avrà l'impasto */
     if(Tw>40){Tw=40;const tm=(Cf*flT+Cv*room+Cp*preT+Cr*rxT+Cw*40)/(Cf+Cw+Cv+Cp+Cr),ta=tm+fric;Tcap=ta+k*(room-ta)}
-    const Tres=P.tz?Tw:Tw>30?28:Tw,Tmain=Tcap!=null?40:P.tz?Tw:(Tw-0.08*Tres)/0.92;
-    const mixMin=P.tz?5+10+3+6+15+1:(P.pre||P.cassetta||P.custom?0:20)+3+4+3+5+6+1+15,shapeMin=P.tz?10+2+5:10+15+10;
+    const Tres=P.tz||P.br?Tw:Tw>30?28:Tw,Tmain=Tcap!=null?40:P.tz||P.br?Tw:(Tw-0.08*Tres)/0.92;
+    const mixMin=P.br?3+12+1:P.tz?5+10+3+6+15+1:(P.pre||P.cassetta||P.custom?0:20)+3+4+3+5+6+1+15,shapeMin=P.br?15+3:P.tz?10+2+5:10+15+10;
     const after=mixMin+(N-1)*mx.work+bulkMin+5+shapeMin+finMin,preMin=P.pre?5+preH*60:0;
     const want=new Date(inp.bake).getTime();
     return {pane:true,P:P,mx:mx,n:n,g:g,idr:idr,total:total,capG:capG,N:N,room:room,flT:flT,tgt:tgt,fric:fric,
@@ -473,10 +478,23 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   /* Cottura: dalla ricetta incollata, oppure dai valori della ricetta di base */
   function bakeOf(r){
     const P=r.P;
+    if(P.br)return {T:190,m:17,txt:'15-20 minuti'};
     if(P.tz)return r.g<=800?{T:190,m:33,txt:'30-35 minuti'}:{T:190,m:38,txt:'35-40 minuti'};
     if(P.custom&&P.bakeT)return {T:P.bakeT,m:P.bakeM||35,txt:(P.bakeM||35)+' minuti circa'};
     if(P.cassetta)return r.lid?{T:190,m:42,txt:'40-45 minuti'}:{T:180,m:37,txt:'35-40 minuti'};
     return {T:175,m:38,txt:'35-40 minuti'};
+  }
+  function brSteps(r,st,N,T,nF){
+    const lot=N>1?' per lotto':'',tm=Math.round(clamp(r.Tmain,0,60)),ml=r.mainAc/N,hold=Math.round(ml*0.15/10)*10;
+    st('i1','impasto','Carica la vasca','Metti '+gr(r.fl/N)+' di farina, '+gr(r.ma/N*100/120)+' di zucchero, '+gr(r.ma/N*20/120)+' di miele, '+gr(r.uo/N)+' di uova intere, la scorza grattugiata di un limone e di un\'arancia (o mandarino), '+gr1(r.mainLv/N)+' di lievito fresco sbriciolato, '+gr(r.sa/N)+' di sale dalla parte opposta al lievito e '+gr(ml-hold)+' di latte intero a '+tm+' °C'+lot+'.',3,{note:'Tieni da parte '+gr(hold)+' di latte: si aggiunge un po\' alla volta mentre impasti. Il miele lo pesi più facile se scaldi un attimo il cucchiaio.'+(tm>35?' Il latte è caldo: non versarlo sul lievito.':'')});
+    st('i2','impasto','Impasta e aggiungi il latte','Impasta 10-12 minuti. Quando l\'impasto ha preso tutto il latte, aggiungi quello tenuto da parte poco alla volta, aspettando che sia assorbito. È pronto quando è liscio, morbido e si stacca dalla vasca.',12,{timer:true,anim:'veil',note:'Con la manitoba l\'impasto regge tanto latte, ma se lo vedi troppo molle lascia indietro l\'ultimo goccio.'});
+    st('i7','impasto','Misura la temperatura','Termometro al centro dell\'impasto. Obiettivo '+t1(r.tgt)+' °C, va bene da '+t1(r.tgt-1)+' a '+t1(r.tgt+1)+' °C.',1,{meas:true});
+    st('b1','lievitazione','Puntata nel contenitore chiuso','In un contenitore unto, chiuso bene, a '+t1(r.bulkT)+' °C, finché raddoppia: circa '+r.bulkMin+' minuti.',r.bulkMin,{timer:true,anim:'poke',note:'Conta il volume, non il timer.'});
+    st('f1','forma','Dividi e fai le palline','Rovescia l\'impasto sul piano appena unto, taglia '+nF+' pezzi da '+gr(r.g)+' e chiudili a pallina, ben tesi sopra. Mettili sulle teglie con carta forno, distanziati di 5 cm, e schiacciali appena col palmo.',15,{note:'Pesa i primi due o tre pezzi, poi vai a occhio controllando ogni tanto: devono venire uguali per cuocere insieme.'});
+    st('proof','forma','Lievitazione delle brioche','A '+t1(r.finT)+' °C (cella o forno spento con la luce), finché raddoppiano: circa '+r.finMin+' minuti. Ogni tanto una spruzzata d\'acqua sopra, così la pelle resta umida.',r.finMin,{timer:true,anim:'poke',note:'Se lievitano dentro il forno, tirale fuori 20 minuti prima della fine, coprile, e accendi il forno a '+ovTxt(r,190)+'.'});
+    st('sp','forno','Spennella e zucchera','Sbatti un uovo con un goccio di latte e spennella con delicatezza. Sopra, zucchero semolato o in granella.',3);
+    st('cuoci','forno','Cuoci le brioche',ovTxt(r,190)+', 15-20 minuti, finché sono dorate.',17,{timer:true,note:'Nel video: statico, non ventilato. Col tuo soft controlla dopo 12 minuti; se sopra scuriscono e sotto sono chiare, abbassa di 10 °C.'});
+    st('telo','forno','Fai raffreddare','Su una griglia. Appena sono tiepide chiudile in un sacchetto: restano morbide per 2-3 giorni.',0);
   }
   function tzSteps(r,st,N,T,nF){
     const lot=N>1?' per lotto':'',tm=Math.round(clamp(r.Tmain,0,60)),ml=(r.mainAc-r.rxAc)/N;
@@ -500,7 +518,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const P=r.P,N=r.N,res=Math.round(r.mainAc/N*0.08/10)*10,pre=P.pre,PN=pre==='biga'?'biga':'poolish',vn=Math.max(1,Math.ceil(r.total/6000));
     const tm=Math.round(clamp(r.Tmain,0,60)),tr=Math.round(clamp(r.Tres,0,30)),nF=r.n;
     const L=[],T={timer:true},st=(id,phase,h,p,dur,o)=>L.push(Object.assign({id:id,phase:phase,h:h,p:p,dur:dur,timer:false},o||{}));
-    if(P.tz)tzSteps(r,st,N,T,nF);else{
+    if(P.br)brSteps(r,st,N,T,nF);else if(P.tz)tzSteps(r,st,N,T,nF);else{
     if(pre==='poolish'){
       st('pp','pre','Prepara il poolish','In una vaschetta mescola '+gr(r.preFl)+' di farina e '+gr(r.preAc)+' di acqua a circa 22 °C, in cui hai sciolto '+gr1(r.preLv)+' di lievito fresco. Basta un cucchiaio: deve venire una pastella liscia, senza grumi.',5,{note:'Copri con pellicola e lascialo a '+t1(r.preT)+' °C. Lascia spazio: triplica di volume.'});
       st('pw','pre','Poolish in maturazione','Niente da fare: il poolish lavora da solo.',0,{waitH:r.preH,note:'È pronto quando è pieno di bolle e la superficie comincia ad abbassarsi al centro. Profumo leggermente acidulo, non pungente.'});
@@ -636,9 +654,9 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       row('Farina','',r.preFl,gr)+row('Acqua',r.P.pre==='biga'?'18-20 °C':'circa 22 °C',r.preAc,gr)+row('Lievito fresco',(Math.round(r.preY*100)/100).toLocaleString('it-IT')+'% sulla farina '+(r.P.pre==='biga'?'della biga':'del poolish'),r.preLv,gr1)+
       '<tr><td colspan="'+(multi?3:2)+'"><b>Impasto finale</b></td></tr>';
     const mk=r.P.milk?r.mainAc*r.P.milk/100:0;
-    h+=row('Farina Rebelde','',r.mainFl,gr)+(r.mainAc-mk>=1?row('Acqua',Math.round(clamp(r.Tmain,0,60))+' °C la parte principale, '+Math.round(clamp(r.Tres,0,30))+' °C quella tenuta da parte',r.mainAc-mk,gr):'')+(mk?row('Latte',r.mainAc-mk>=1?'alla stessa temperatura dell\'acqua':Math.round(clamp(r.Tmain,0,60))+' °C, una parte tenuta da parte a '+Math.round(clamp(r.Tres,0,30))+' °C',mk,gr):'')+
-      (r.uo>0?row('Uova','sbattute',r.uo,gr):'')+row('Sale',pc(r.sa/r.fl),r.sa,gr)+(r.ma>0?(r.P.cassetta||r.P.custom?row('Zucchero',pc(r.ma/r.fl),r.ma,gr):row('Malto o zucchero','1%',r.ma,gr)):'')+(r.bu>0?row('Burro',pc(r.bu/r.fl)+', morbido',r.bu,gr):'')+(r.ol>0?row('Olio EVO',pc(r.ol/r.fl),r.ol,gr):'')+row('Lievito fresco',(Math.round(r.P.yMain*100)/100).toLocaleString('it-IT')+'%',r.mainLv,gr1)+'</tbody></table>';
-    h+='<div class="pills"><div class="pill"><b>'+t1(r.total/1000)+' kg</b><span>impasto</span></div><div class="pill"><b>'+r.n+' × '+Math.round(r.g)+'</b><span>'+(r.P.cassetta?'stampi':'filoni')+' × grammi</span></div><div class="pill"><b>'+Math.round(r.idr*100)+'%</b><span>'+(r.P.milk?'acqua e latte':'acqua totale')+'</span></div></div>';
+    h+=row('Farina Rebelde','',r.mainFl,gr)+(r.mainAc-mk>=1?row('Acqua',Math.round(clamp(r.Tmain,0,60))+' °C la parte principale, '+Math.round(clamp(r.Tres,0,30))+' °C quella tenuta da parte',r.mainAc-mk,gr):'')+(mk?row('Latte',r.P.br?Math.round(clamp(r.Tmain,0,60))+' °C, intero; il 15% si aggiunge piano':r.mainAc-mk>=1?'alla stessa temperatura dell\'acqua':Math.round(clamp(r.Tmain,0,60))+' °C, una parte tenuta da parte a '+Math.round(clamp(r.Tres,0,30))+' °C',mk,gr):'')+
+      (r.uo>0?row('Uova','sbattute',r.uo,gr):'')+row('Sale',pc(r.sa/r.fl),r.sa,gr)+(r.ma>0?(r.P.br?row('Zucchero','',r.ma*100/120,gr)+row('Miele','1 cucchiaio ogni kg',r.ma*20/120,gr):r.P.cassetta||r.P.custom?row('Zucchero',pc(r.ma/r.fl),r.ma,gr):row('Malto o zucchero','1%',r.ma,gr)):'')+(r.bu>0?row('Burro',pc(r.bu/r.fl)+', morbido',r.bu,gr):'')+(r.ol>0?row('Olio EVO',pc(r.ol/r.fl),r.ol,gr):'')+row('Lievito fresco',(Math.round(r.P.yMain*100)/100).toLocaleString('it-IT')+'%',r.mainLv,gr1)+'</tbody></table>';
+    h+='<div class="pills"><div class="pill"><b>'+t1(r.total/1000)+' kg</b><span>impasto</span></div><div class="pill"><b>'+r.n+' × '+Math.round(r.g)+'</b><span>'+(r.P.cassetta?'stampi':r.P.br?'brioche':'filoni')+' × grammi</span></div><div class="pill"><b>'+Math.round(r.idr*100)+'%</b><span>'+(r.P.milk===100?'latte':r.P.milk?'acqua e latte':'acqua totale')+'</span></div></div>';
     return h;
   }
   function doseHtml(r){
@@ -666,11 +684,11 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     return h;
   }
   function waterHtml(r){
-    if(r.pane&&r.P.tz){
+    if(r.pane&&(r.P.tz||r.P.br)){
       const tm=Math.round(clamp(r.Tmain,0,60));
-      return '<div class="result"><div><b>'+tm+'°</b><span>latte</span></div><div><b>'+t1(r.rxT)+'°</b><span>roux</span></div><div><b>'+t1(r.Tcap!=null?r.Tcap:r.tgt)+'°</b><span>impasto finito</span></div></div>'+
-        (r.Tcap!=null?'<p class="msg bad">Servirebbe latte troppo caldo: usalo a 40 °C (l\'impasto verrà circa '+t1(r.Tcap)+' °C), oppure usa il roux tiepido invece che dal frigo.</p>':r.Tmain>35?'<p class="msg">Latte a '+tm+' °C: va bene, ma non versarlo direttamente sul lievito.</p>':'')+
-        '<p class="sub">Il latte tiene conto di farina a '+t1(r.flT)+' °C, roux a '+t1(r.rxT)+' °C e '+t1(r.fric)+' °C di calore dell\'impastatrice.</p>';
+      return '<div class="result"><div><b>'+tm+'°</b><span>latte</span></div>'+(r.P.tz?'<div><b>'+t1(r.rxT)+'°</b><span>roux</span></div>':'')+'<div><b>'+t1(r.Tcap!=null?r.Tcap:r.tgt)+'°</b><span>impasto finito</span></div></div>'+
+        (r.Tcap!=null?'<p class="msg bad">Servirebbe latte troppo caldo: usalo a 40 °C (l\'impasto verrà circa '+t1(r.Tcap)+' °C), '+(r.P.tz?'oppure usa il roux tiepido invece che dal frigo.':'e fai la puntata in cella a 28-30 °C.')+'</p>':r.Tmain>35?'<p class="msg">Latte a '+tm+' °C: va bene, ma non versarlo direttamente sul lievito.</p>':'')+
+        '<p class="sub">Il latte tiene conto di farina a '+t1(r.flT)+' °C'+(r.P.tz?', roux a '+t1(r.rxT)+' °C':'')+' e '+t1(r.fric)+' °C di calore dell\'impastatrice.</p>';
     }
     const tm=Math.round(r.Tmain),tr=Math.round(clamp(r.Tres,0,30)),loss=r.Tafter-r.tgt;
     let h='<div class="result"><div><b>'+clamp(tm,0,60)+'°</b><span>acqua principale</span></div><div><b>'+tr+'°</b><span>acqua da parte, per lievito e sale</span></div><div><b>'+t1(r.tgt)+'°</b><span>impasto finito</span></div></div>';
@@ -688,6 +706,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     return h;
   }
   function laterHtml(r){
+    if(r.pane&&r.P.br)return '<ul class="rules"><li><b>Puntata a '+t1(r.bulkT)+' °C:</b> circa '+r.bulkMin+' minuti, contenitore chiuso, fino al raddoppio.</li><li><b>Brioche a '+t1(r.finT)+' °C:</b> circa '+r.finMin+' minuti, con qualche spruzzo d\'acqua.</li><li><b>Cottura:</b> '+ovTxt(r,190)+', 15-20 minuti.</li><li><b>Agrumi:</b> scorza di 1 limone e 1 arancia (o mandarino) ogni kg di farina.</li></ul>';
     if(r.pane&&r.P.tz)return '<ul class="rules"><li><b>Pezzi a '+t1(r.bulkT)+' °C:</b> circa '+r.bulkMin+' minuti, fino al raddoppio.</li><li><b>Negli stampi a '+t1(r.finT)+' °C:</b> circa '+r.finMin+' minuti, finché superano il bordo.</li><li><b>Cottura:</b> '+ovTxt(r,bakeOf(r).T)+', in basso, '+bakeOf(r).txt+' (con stampi bassi fino a 800 g bastano 30-35); alluminio sopra quando è dorato.</li><li><b>Tempi del video:</b> 1 h 30 + 1 h 30 a temperatura ambiente. In cella più calda si accorciano.</li></ul>';
     if(r.pane)return '<ul class="rules">'+(r.P.pre?'<li><b>'+(r.P.pre==='biga'?'Biga':'Poolish')+' a '+t1(r.preT)+' °C per '+t1(r.preH)+' ore.</b> Lievito '+(Math.round(r.preY*100)/100).toLocaleString('it-IT')+'% sulla sua farina: più caldo o più ore, meno lievito.</li>':'')+
       '<li><b>Puntata a '+t1(r.bulkT)+' °C:</b> '+r.bulkMin+' minuti, con un giro di pieghe a metà.</li><li><b>Lievitazione finale a '+t1(r.finT)+' °C</b>, umida: '+r.finMin+' minuti.</li><li><b>Cottura:</b> '+(()=>{const b=bakeOf(r);return ovTxt(r,b.T)+(r.P.cassetta?', stampo '+(r.lid?'chiuso':'aperto')+', '+b.txt+', poi fuori dallo stampo su una griglia.':', senza vapore, '+b.txt+', poi sotto un telo.')})()+'</li></ul>';
@@ -1036,8 +1055,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       '<optgroup label="Le mie ricette">'+MINE.map(p=>'<option value="'+p.key+'"'+(S.prod===p.key?' selected':'')+'>'+esc(p.name)+'</option>').join('')+'<option value="__imp">+ Incolla una ricetta da un sito…</option></optgroup>'+
       SOON.map(g=>'<optgroup label="'+g[0]+'">'+g[1].map(n=>'<option disabled>'+n+' (in arrivo)</option>').join('')+'</optgroup>').join('')+
       '</select></label><p class="msg">'+esc(PRODUCTS[S.prod].d)+'</p>'+(PRODUCTS[S.prod].custom?'<div class="actions"><button type="button" class="btn ghost small" data-act="impedit">Modifica ricetta</button><button type="button" class="btn ghost small danger" data-act="impdel">'+(confirmEnd?'Conferma eliminazione':'Elimina ricetta')+'</button></div>':''),der:()=>''},
-    {html:r=>r.pane?'<h1>'+(r.P.cassetta?'Quanti stampi?':'Quanti filoni?')+'</h1>'+(r.P.cassetta?(r.P.custom||r.P.tz?'':'<div class="chips"><button type="button" class="chip'+(S.fat!=='olio'?' on':'')+'" data-fat="burro"><b>Burro</b><span>Ricco: mollica fine, profumo di pancarrè</span></button><button type="button" class="chip'+(S.fat==='olio'?' on':'')+'" data-fat="olio"><b>Olio</b><span>Più leggero, sapore neutro</span></button></div>')+
-      (r.P.tz?'':'<div class="chips"><button type="button" class="chip'+(S.lid!=='aperto'?' on':'')+'" data-lid="chiuso"><b>Stampo chiuso</b><span>Con coperchio: fette quadrate, crosta sottile</span></button><button type="button" class="chip'+(S.lid==='aperto'?' on':'')+'" data-lid="aperto"><b>Stampo aperto</b><span>Senza coperchio: cupola dorata sopra</span></button></div>')+(r.P.tz?'<p class="sub">Impasto per stampo: lunghezza × larghezza × altezza in cm, diviso 3. Per 30×10×10 fa 1.000 g.</p>':''):'')+'<div class="grid">'+fld(r.P.cassetta?'Numero di stampi':'Numero di filoni','n',S.n,'min="1" max="100" step="1" inputmode="numeric"')+fld(r.P.cassetta?'Impasto per stampo (g)':'Peso a filone (g)','g',S.g,'min="100" step="10" inputmode="numeric"',r.P.g)+fld(r.P.tz?'Latte (% sulla farina)':'Acqua (% sulla farina)','idr',S.idr,'min="55" max="78" step="1" inputmode="numeric"',r.P.idr)+'</div><div id="der" class="stack"></div>':
+    {html:r=>r.pane?'<h1>'+(r.P.cassetta?'Quanti stampi?':r.P.br?'Quante brioche?':'Quanti filoni?')+'</h1>'+(r.P.cassetta?(r.P.custom||r.P.tz?'':'<div class="chips"><button type="button" class="chip'+(S.fat!=='olio'?' on':'')+'" data-fat="burro"><b>Burro</b><span>Ricco: mollica fine, profumo di pancarrè</span></button><button type="button" class="chip'+(S.fat==='olio'?' on':'')+'" data-fat="olio"><b>Olio</b><span>Più leggero, sapore neutro</span></button></div>')+
+      (r.P.tz?'':'<div class="chips"><button type="button" class="chip'+(S.lid!=='aperto'?' on':'')+'" data-lid="chiuso"><b>Stampo chiuso</b><span>Con coperchio: fette quadrate, crosta sottile</span></button><button type="button" class="chip'+(S.lid==='aperto'?' on':'')+'" data-lid="aperto"><b>Stampo aperto</b><span>Senza coperchio: cupola dorata sopra</span></button></div>')+(r.P.tz?'<p class="sub">Impasto per stampo: lunghezza × larghezza × altezza in cm, diviso 3. Per 30×10×10 fa 1.000 g.</p>':''):'')+'<div class="grid">'+fld(r.P.cassetta?'Numero di stampi':r.P.br?'Numero di brioche':'Numero di filoni','n',S.n,'min="1" max="200" step="1" inputmode="numeric"')+fld(r.P.cassetta?'Impasto per stampo (g)':r.P.br?'Peso di una brioche (g)':'Peso a filone (g)','g',S.g,'min="30" step="5" inputmode="numeric"',r.P.g)+fld(r.P.tz||r.P.br?'Latte (% sulla farina)':'Acqua (% sulla farina)','idr',S.idr,'min="55" max="78" step="1" inputmode="numeric"',r.P.idr)+'</div><div id="der" class="stack"></div>':
       '<h1>Quanta ne fai?</h1><div class="grid">'+fld('Numero di teglie','n',S.n,'min="1" max="60" step="1" inputmode="numeric"')+
       '<label>Formato teglia<select data-k="fmt" data-rr><option value="60"'+(S.fmt==='60'?' selected':'')+'>60×40 cm</option><option value="46"'+(S.fmt==='46'?' selected':'')+'>46×33 cm</option><option value="altro"'+(S.fmt==='altro'?' selected':'')+'>Altro</option></select></label>'+
       fld('Impasto per teglia (g)','g',S.g,'min="100" step="10" inputmode="numeric"',Math.round(S.fmt==='altro'?800:r.P.w[S.fmt]))+
@@ -1061,7 +1080,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       '<button type="button" class="btn ghost small" data-act="startnow">Inizio adesso</button><div id="der" class="stack"></div>',
      der:(r,t0)=>{const m=timeMsg(r,t0);return '<p class="msg'+(m.bad?' bad':'')+'">'+m.txt+'</p><p class="sub">'+(r.pane?'Gli orari partono da quando premi Inizia: torna qui all\'ora indicata.':'L\'orario vero di inizio lo fissi quando premi Inizia.')+'</p>'}},
     {html:(r,t0)=>{const m=timeMsg(r,t0);return '<h1>Riepilogo</h1><p class="msg'+(m.bad?' bad':'')+'">'+m.txt+'</p>'+
-      '<h3 class="grp">'+(r.pane&&r.P.tz?'Latte':'Acqua')+' e temperatura</h3>'+waterHtml(r)+'<h3 class="grp">Dosi</h3>'+doseHtml(r)+'<h3 class="grp">Tempi</h3>'+laterHtml(r)+
+      '<h3 class="grp">'+(r.pane&&(r.P.tz||r.P.br||r.P.milk===100)?'Latte':'Acqua')+' e temperatura</h3>'+waterHtml(r)+'<h3 class="grp">Dosi</h3>'+doseHtml(r)+'<h3 class="grp">Tempi</h3>'+laterHtml(r)+
       '<p class="sub">Premendo Inizia le dosi si fissano e parte il primo passaggio. Ogni dose te la ripeto nel passaggio in cui serve.</p>'},der:()=>''}
   ];
   function derived(){const d=$('der');if(d&&!SES){const t0=startMs();d.innerHTML=WZ[wiz].der(compute(S,t0),t0)}}
@@ -1573,7 +1592,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       const k=el.dataset.k;
       if(k==='prod'&&el.value==='__imp'){IMP=null;screen='imp';render();$('view').scrollTop=0;return}
       S[k]=el.type==='number'?(el.value===''?'':parseFloat(el.value)):el.value;
-      if(k==='prod'||k==='fmt'){S.g='';if(k==='prod'){S.idr='';S.preT='';S.preH='';if(isPane(S.prod)&&(+S.n||0)>40)S.n=10;if((S.prod==='pane-cassetta'||S.prod==='pan-brioche-tz')&&(+S.n||0)>6)S.n=S.prod==='pan-brioche-tz'?2:4}}
+      if(k==='prod'||k==='fmt'){S.g='';if(k==='prod'){S.idr='';S.preT='';S.preH='';if(isPane(S.prod)&&(+S.n||0)>40)S.n=10;if(S.prod==='brioche-latte'&&(+S.n||0)<20)S.n=28;if((S.prod==='pane-cassetta'||S.prod==='pan-brioche-tz')&&(+S.n||0)>6)S.n=S.prod==='pan-brioche-tz'?2:4}}
       saveS();
       if(el.dataset.rr!==undefined)render();else{derived();if(k==='bake'||k==='start'){const b=document.querySelector('[data-act=start]');if(b)b.disabled=!!timeMsg(compute(S,startMs()),startMs()).block}}
     }else if(el.dataset.imp&&IMP){
