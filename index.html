@@ -316,7 +316,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 22:40';
+  const VERSION='02/12 22:50';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -492,9 +492,14 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     if(P.cassetta)return r.lid?{T:190,m:42,txt:'40-45 minuti'}:{T:180,m:37,txt:'35-40 minuti'};
     return {T:175,m:38,txt:'35-40 minuti'};
   }
+  /* Scorza: un limone dà circa 4 g, un'arancia circa 7 g, un mandarino circa 3 g. Il video: 1 limone e 1 arancia per kg di farina */
+  function zest(fl){
+    const k=fl/1000,q=x=>{const h=Math.round(x*2)/2;return h<=0.5?'mezzo':h===1?'1':String(h).replace('.5',' e mezzo')};
+    return 'la scorza di '+q(k)+' limone ('+Math.round(4*k)+' g) e di '+q(k)+' arancia ('+Math.round(7*k)+' g; oppure '+Math.max(1,Math.round(2*k))+' mandarini)';
+  }
   function brSteps(r,st,N,T,nF){
     const lot=N>1?' per lotto':'',tm=Math.round(clamp(r.Tmain,0,60)),ml=r.mainAc/N,hold=Math.round(ml*0.15/10)*10;
-    st('i1','impasto','Carica la vasca','Metti '+gr(r.fl/N)+' di farina, '+gr(r.ma/N*100/120)+' di zucchero, '+gr(r.ma/N*20/120)+' di miele, '+eggsG(r.uo/N)+' intere, la scorza grattugiata di un limone e di un\'arancia (o mandarino), '+gr1(r.mainLv/N)+' di lievito fresco sbriciolato, '+gr(r.sa/N)+' di sale dalla parte opposta al lievito e '+gr(ml-hold)+' di latte intero a '+tm+' °C'+lot+'.',3,{note:'Tieni da parte '+gr(hold)+' di latte: si aggiunge un po\' alla volta mentre impasti. Il miele lo pesi più facile se scaldi un attimo il cucchiaio.'+(tm>35?' Il latte è caldo: non versarlo sul lievito.':'')});
+    st('i1','impasto','Carica la vasca','Metti '+gr(r.fl/N)+' di farina, '+gr(r.ma/N*100/120)+' di zucchero, '+gr(r.ma/N*20/120)+' di miele, '+eggsG(r.uo/N)+'  intere, '+zest(r.fl/N)+', '+gr1(r.mainLv/N)+' di lievito fresco sbriciolato, '+gr(r.sa/N)+' di sale dalla parte opposta al lievito e '+gr(ml-hold)+' di latte intero a '+tm+' °C'+lot+'.',3,{note:'Tieni da parte '+gr(hold)+' di latte: si aggiunge un po\' alla volta mentre impasti. Il miele lo pesi più facile se scaldi un attimo il cucchiaio.'+(tm>35?' Il latte è caldo: non versarlo sul lievito.':'')});
     st('i2','impasto','Impasta e aggiungi il latte','Impasta 10-12 minuti. Quando l\'impasto ha preso tutto il latte, aggiungi quello tenuto da parte poco alla volta, aspettando che sia assorbito. È pronto quando è liscio, morbido e si stacca dalla vasca.',12,{timer:true,anim:'veil',note:'Con la manitoba l\'impasto regge tanto latte, ma se lo vedi troppo molle lascia indietro l\'ultimo goccio.'});
     st('i7','impasto','Misura la temperatura','Termometro al centro dell\'impasto. Obiettivo '+t1(r.tgt)+' °C, va bene da '+t1(r.tgt-1)+' a '+t1(r.tgt+1)+' °C.',1,{meas:true});
     st('b1','lievitazione','Puntata nel contenitore chiuso','In un contenitore unto, chiuso bene, a '+t1(r.bulkT)+' °C, finché raddoppia: circa '+r.bulkMin+' minuti.',r.bulkMin,{timer:true,anim:'poke',note:'Conta il volume, non il timer.'});
@@ -720,7 +725,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     return h;
   }
   function laterHtml(r){
-    if(r.pane&&r.P.br)return '<ul class="rules"><li><b>Puntata a '+t1(r.bulkT)+' °C:</b> circa '+r.bulkMin+' minuti, contenitore chiuso, fino al raddoppio.</li><li><b>'+(r.g>=200?'Trecce':'Brioche')+' a '+t1(r.finT)+' °C:</b> circa '+(r.g>=200?r.finMin+15:r.finMin)+' minuti, con qualche spruzzo d\'acqua.</li><li><b>Cottura:</b> '+ovTxt(r,190)+', '+bakeOf(r).txt+'.</li><li><b>Agrumi:</b> scorza di 1 limone e 1 arancia (o mandarino) ogni kg di farina.</li></ul>';
+    if(r.pane&&r.P.br)return '<ul class="rules"><li><b>Puntata a '+t1(r.bulkT)+' °C:</b> circa '+r.bulkMin+' minuti, contenitore chiuso, fino al raddoppio.</li><li><b>'+(r.g>=200?'Trecce':'Brioche')+' a '+t1(r.finT)+' °C:</b> circa '+(r.g>=200?r.finMin+15:r.finMin)+' minuti, con qualche spruzzo d\'acqua.</li><li><b>Cottura:</b> '+ovTxt(r,190)+', '+bakeOf(r).txt+'.</li><li><b>Agrumi:</b> '+zest(r.fl)+', solo la parte gialla e arancione, non il bianco.</li></ul>';
     if(r.pane&&r.P.tz)return '<ul class="rules"><li><b>Pezzi a '+t1(r.bulkT)+' °C:</b> circa '+r.bulkMin+' minuti, fino al raddoppio.</li><li><b>Negli stampi a '+t1(r.finT)+' °C:</b> circa '+r.finMin+' minuti, finché superano il bordo.</li><li><b>Cottura:</b> '+ovTxt(r,bakeOf(r).T)+', in basso, '+bakeOf(r).txt+' (con stampi bassi fino a 800 g bastano 30-35); alluminio sopra quando è dorato.</li><li><b>Tempi del video:</b> 1 h 30 + 1 h 30 a temperatura ambiente. In cella più calda si accorciano.</li></ul>';
     if(r.pane)return '<ul class="rules">'+(r.P.pre?'<li><b>'+(r.P.pre==='biga'?'Biga':'Poolish')+' a '+t1(r.preT)+' °C per '+t1(r.preH)+' ore.</b> Lievito '+(Math.round(r.preY*100)/100).toLocaleString('it-IT')+'% sulla sua farina: più caldo o più ore, meno lievito.</li>':'')+
       '<li><b>Puntata a '+t1(r.bulkT)+' °C:</b> '+r.bulkMin+' minuti, con un giro di pieghe a metà.</li><li><b>Lievitazione finale a '+t1(r.finT)+' °C</b>, umida: '+r.finMin+' minuti.</li><li><b>Cottura:</b> '+(()=>{const b=bakeOf(r);return ovTxt(r,b.T)+(r.P.cassetta?', stampo '+(r.lid?'chiuso':'aperto')+', '+b.txt+', poi fuori dallo stampo su una griglia.':', senza vapore, '+b.txt+', poi sotto un telo.')})()+'</li></ul>';
