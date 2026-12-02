@@ -92,6 +92,17 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface);padding:4px;border-radius:999px;border:1px solid var(--line)}
 .tab{font:inherit;font-weight:700;font-size:.85rem;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 2px;cursor:pointer}
 .tab.on{background:var(--ember);color:#fff}
+.hl{color:var(--ember);font-weight:700;white-space:nowrap}
+.grid>label{display:flex;flex-direction:column;justify-content:space-between}
+em.def{display:inline;font-style:normal;font-size:.62rem;font-weight:700;color:var(--muted);background:rgba(0,0,0,.05);border-radius:6px;padding:1px 6px;margin-left:6px;text-transform:uppercase;letter-spacing:.06em}
+.weigh{background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px 14px 8px;margin:6px 0 12px}
+.weigh .wh{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;padding:8px 0 4px}
+.wrow{display:flex;justify-content:space-between;align-items:baseline;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:12px 2px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.wrow:first-of-type{border-top:0}
+.wrow b{font-size:1.45rem;font-variant-numeric:tabular-nums}
+.wrow span::before{content:'';display:inline-block;width:18px;height:18px;border:2px solid var(--line);border-radius:6px;margin-right:10px;vertical-align:-3px}
+.wrow.ok{opacity:.45}.wrow.ok span::before{background:var(--ember);border-color:var(--ember)}
+.wrow.ok b{text-decoration:line-through}
 h3.grp{font-family:var(--body);font-size:.8rem;font-weight:700;color:var(--dough);text-transform:uppercase;letter-spacing:.12em;margin-top:6px}
 ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .row{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;background:var(--surface);border-radius:14px;padding:10px 12px;border:1px solid transparent}
@@ -264,7 +275,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   }
 
   /* ---- Stato ---- */
-  const DEF={lid:'chiuso',fat:'burro',targetP:'',preT:'',preH:'',bulkT:'',finT:'',prod:'teglia-classica',n:12,fmt:'60',g:'',idr:'',mixer:'mono',cap:30,room:16,flourT:'',target:21,fric:'',fridge:4,room2:18,proofT:24,start:'',bake:''};
+  const DEF={oven:'soft',lid:'chiuso',fat:'burro',targetP:'',preT:'',preH:'',bulkT:'',finT:'',prod:'teglia-classica',n:12,fmt:'60',g:'',idr:'',mixer:'mono',cap:30,room:16,flourT:'',target:21,fric:'',fridge:4,room2:18,proofT:24,start:'',bake:''};
   let S=Object.assign({},DEF,store.get('lv-set')||{});
   /* ALL = tutte le lavorazioni in corso; SES = quella aperta sullo schermo (o null) */
   let ALL=store.get('lv-all')||[];
@@ -275,7 +286,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='01/12 09:00';
+  const VERSION='02/12 11:30';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -368,8 +379,12 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       bake:t0+(preMin+after)*60000,want:want,ideal:want-(preMin+after)*60000,leadMin:preMin+after,
       fr:4,r2:20,pT:finT,outMin:0,proofMin:finMin,hoursY:preH,fiPred:t0,out:t0,foldOn:false,nChk:0};
   }
+  /* Forno: le temperature delle ricette sono per statico; ventilato -20 °C, ventilato soft (ventola lenta) -10 °C */
+  const OVENS={soft:['Ventilato soft','Ventola lenta: per pane e pizza'],vent:['Ventilato','Ventola piena'],statico:['Statico','Senza ventola']};
+  function ovT(r,T){const o=r.oven||'soft';return o==='statico'?T:o==='vent'?T-20:T-10}
+  function ovTxt(r,T){const o=r.oven||'soft';return ovT(r,T)+' °C '+(o==='statico'?'statico':o==='vent'?'ventilato':'ventilato soft')}
   function compute(inp,t0,yUsed){
-    if(isPane(inp.prod))return computePane(inp,t0);
+    if(isPane(inp.prod)){const rp=computePane(inp,t0);rp.oven=inp.oven||'soft';return rp}
     const P=PRODUCTS[inp.prod]||PRODUCTS['teglia-classica'],mx=MIXERS[inp.mixer]||MIXERS.mono;
     const n=Math.max(1,+inp.n||1),g=+inp.g||(inp.fmt==='altro'?800:P.w[inp.fmt]),idr=(+inp.idr||P.idr)/100,total=n*g;
     const capG=Math.max(0.5,+inp.cap||mx.cap)*1000,N=Math.max(1,Math.ceil(total/capG-1e-9));
@@ -456,9 +471,9 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     st('f1','forma','Dividi e chiudi i pezzi','Niente pieghe e niente riposo in vaschetta: dividi subito in '+nF+' pezzi da '+gr(r.g)+' (uno per stampo), oppure in 3 palline da '+gr(r.g/3)+' per stampo. Chiudili come i panetti della pizza, un po\' allungati, e mettili in una cassetta coperta.',10,{note:'Quanto impasto in uno stampo: lunghezza × larghezza × altezza in cm, diviso 3. Per 30×10×10 fa 1.000 g, per 20×11×10 circa 730 g. Con l\'avanzo fai panini da 80-100 g.'});
     st('b1','lievitazione','Prima lievitazione dei pezzi','Coperti, a '+t1(r.bulkT)+' °C, finché raddoppiano: circa '+r.bulkMin+' minuti.',r.bulkMin,{timer:true,anim:'poke',note:'Conta il volume, non il timer: devono essere il doppio.'});
     st('pf','forma','Imburra gli stampi e forma','Imburra bene gli stampi (quelli in silicone no). Infarina appena il pezzo, schiaccialo per togliere l\'aria e stendilo in lungo. Piegalo su se stesso in tre, stendilo di nuovo largo quanto lo stampo e arrotolalo stretto, chiudendo bene sotto. Mettilo nello stampo con la chiusura in basso.',10,{note:'Con 3 palline per stampo: ognuna stesa, piegata e arrotolata a chiocciola, poi una accanto all\'altra.'});
-    st('proof','forma','Lievitazione negli stampi','Coperti, a '+t1(r.finT)+' °C, finché l\'impasto supera il bordo dello stampo: circa '+r.finMin+' minuti. Accendi il forno a 190 °C statico (170 °C se ventilato) mezz\'ora prima.',r.finMin,{timer:true,note:'Non infornare prima che sia raddoppiato: in forno si strapperebbe.'});
+    st('proof','forma','Lievitazione negli stampi','Coperti, a '+t1(r.finT)+' °C, finché l\'impasto supera il bordo dello stampo: circa '+r.finMin+' minuti. Accendi il forno a '+ovTxt(r,190)+' mezz\'ora prima.',r.finMin,{timer:true,note:'Non infornare prima che sia raddoppiato: in forno si strapperebbe.'});
     st('sp','forno','Spennella','Sbatti un uovo con un goccio di latte e spennella la superficie con delicatezza.',2);
-    st('cuoci','forno','Cuoci il pan brioche',bakeOf(r).T+' °C statico (180-190), stampo nella parte bassa del forno, '+bakeOf(r).txt+' in tutto. Dopo 15 minuti gira lo stampo; quando è ben dorato dappertutto (circa 20 minuti) coprilo con un foglio di alluminio e finisci la cottura.',38,{timer:true,note:'Forno ventilato: '+(bakeOf(r).T-20)+' °C, ventola al minimo se si può, stessi tempi; controlla 5 minuti prima. Non fidarti del colore: fuori sembra pronto ma dentro può essere crudo. Con la sonda al cuore: 94-96 °C.'});
+    st('cuoci','forno','Cuoci il pan brioche',ovTxt(r,bakeOf(r).T)+', stampo nella parte bassa del forno, '+bakeOf(r).txt+' in tutto. Dopo 15 minuti gira lo stampo; quando è ben dorato dappertutto (circa 20 minuti) coprilo con un foglio di alluminio e finisci la cottura.',38,{timer:true,note:(r.oven!=='statico'?'Con la ventola il colore arriva prima: controlla 5 minuti prima della fine. ':'')+'Non fidarti del colore: fuori sembra pronto ma dentro può essere crudo. Con la sonda al cuore: 94-96 °C.'});
     st('telo','forno','Sforma e fai raffreddare','Sformalo subito, mettilo su una griglia e spennella la superficie con un po\' di burro fuso: diventa lucido. Taglialo da freddo.',0);
   }
   function buildPane(inp,t0,ses){
@@ -499,10 +514,10 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     st('f2','forma','Riposo dei pezzi','Lasciali coperti 15 minuti: si rilassano e poi si allungano senza strapparsi.',15,T);
     if(P.cassetta)st('pf','forma','Forma e metti negli stampi','Stendi ogni pezzo in un rettangolo lungo quanto lo stampo, arrotolalo stretto dal lato corto e chiudi bene la giuntura. Mettilo nello stampo con la giuntura sotto e premi leggermente perché arrivi agli angoli.',10,{note:'In alternativa dividi ogni pezzo in 3 palline uguali e mettile una accanto all\'altra: viene più alto e regolare.'});
     else st('pf','forma','Forma i filoni','Schiaccia ogni pezzo in un rettangolo, arrotolalo stretto dal lato lungo premendo con i pollici, chiudi bene la giuntura e allunga rotolando con i palmi fino a 30 cm circa. Su teglia con carta forno, giuntura sotto, distanziati.',10);
-    if(P.cassetta)st('proof','forma','Lievitazione negli stampi','In cella a '+t1(r.finT)+' °C, modalità umida, stampi aperti, per circa '+r.finMin+' minuti. Accendi il forno a '+bk.T+' °C statico 30 minuti prima.',r.finMin,{timer:true,note:r.lid?'Pronto quando l\'impasto arriva a 1 cm dal bordo dello stampo: allora chiudi il coperchio e inforna. Non aspettare di più, o il coperchio schiaccia l\'impasto.':'Pronto quando l\'impasto supera il bordo di 1-2 cm. Spennellalo delicatamente con '+(r.butter?'burro fuso tiepido':'un filo d\'olio')+' (o latte) appena prima di infornare.'});
-    else st('proof','forma','Lievitazione finale','In cella a '+t1(r.finT)+' °C, modalità umida, per circa '+r.finMin+' minuti. Accendi il forno a '+bk.T+' °C statico'+(P.custom?'':' (o 165 °C ventilato)')+' 30 minuti prima.',r.finMin,{timer:true,anim:'poke',note:'Pronti quando sono quasi raddoppiati e l\'impronta del dito torna su piano piano. Per una crosta più morbida e lucida spennellali con un po\' di latte o un filo d\'olio.'});
-    if(P.cassetta)st('cuoci','forno','Cuoci il pane in cassetta',bk.T+' °C statico, stampi '+(r.lid?'chiusi col coperchio':'aperti')+', '+bk.txt+'. Cotto quando la sonda al cuore segna 95-96 °C.',bk.m,{timer:true,note:r.lid?'Negli ultimi 5 minuti puoi togliere il coperchio per controllare il colore.':'Se la cupola si colora troppo presto, coprila con un foglio di alluminio.'});
-    else st('cuoci','forno','Cuoci i filoni',bk.T+' °C statico, senza vapore, '+bk.txt+'. Sono cotti quando la sonda al cuore segna 96-98 °C, o battendo sotto suonano vuoto.',38,{timer:true,note:'Se si colorano troppo presto, abbassa a 165 °C. Più alta è la temperatura, più la crosta diventa dura.'});
+    if(P.cassetta)st('proof','forma','Lievitazione negli stampi','In cella a '+t1(r.finT)+' °C, modalità umida, stampi aperti, per circa '+r.finMin+' minuti. Accendi il forno a '+ovTxt(r,bk.T)+' 30 minuti prima.',r.finMin,{timer:true,note:r.lid?'Pronto quando l\'impasto arriva a 1 cm dal bordo dello stampo: allora chiudi il coperchio e inforna. Non aspettare di più, o il coperchio schiaccia l\'impasto.':'Pronto quando l\'impasto supera il bordo di 1-2 cm. Spennellalo delicatamente con '+(r.butter?'burro fuso tiepido':'un filo d\'olio')+' (o latte) appena prima di infornare.'});
+    else st('proof','forma','Lievitazione finale','In cella a '+t1(r.finT)+' °C, modalità umida, per circa '+r.finMin+' minuti. Accendi il forno a '+ovTxt(r,bk.T)+' 30 minuti prima.',r.finMin,{timer:true,anim:'poke',note:'Pronti quando sono quasi raddoppiati e l\'impronta del dito torna su piano piano. Per una crosta più morbida e lucida spennellali con un po\' di latte o un filo d\'olio.'});
+    if(P.cassetta)st('cuoci','forno','Cuoci il pane in cassetta',ovTxt(r,bk.T)+', stampi '+(r.lid?'chiusi col coperchio':'aperti')+', '+bk.txt+'. Cotto quando la sonda al cuore segna 95-96 °C.',bk.m,{timer:true,note:r.lid?'Negli ultimi 5 minuti puoi togliere il coperchio per controllare il colore.':'Se la cupola si colora troppo presto, coprila con un foglio di alluminio.'});
+    else st('cuoci','forno','Cuoci i filoni',ovTxt(r,bk.T)+', senza vapore, '+bk.txt+'. Sono cotti quando la sonda al cuore segna 96-98 °C, o battendo sotto suonano vuoto.',38,{timer:true,note:'Se si colorano troppo presto, abbassa a 165 °C. Più alta è la temperatura, più la crosta diventa dura.'});
     if(P.cassetta)st('telo','forno','Sforma, spennella e fai raffreddare','Togli subito il pane dagli stampi, spennella tutta la superficie con '+(r.butter?'burro fuso':'un filo d\'olio')+' finché è caldo e mettilo su una griglia coperto con un telo: la crosta resta morbida e lucida. Taglialo solo da freddo, dopo almeno un\'ora.',0,{note:'Bastano 20-30 g di '+(r.butter?'burro fuso':'olio')+' per tutti gli stampi.'});
     else st('telo','forno','Copri i filoni con un telo','Appena sfornati coprili con un telo pulito mentre raffreddano: il vapore ammorbidisce la crosta. Non tagliarli prima di 30 minuti.',0);
     }
@@ -519,7 +534,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   }
   function build(inp,t0,ses){
     if(isPane(inp.prod))return buildPane(inp,t0,ses);
-    const r=compute(inp,t0,ses&&ses.fz?ses.fz.yPct:0);
+    const r=compute(inp,t0,ses&&ses.fz?ses.fz.yPct:0);r.oven=inp.oven||'soft';
     if(ses&&ses.fz)FZ.forEach(k=>{r[k]=ses.fz[k]});
     const N=r.N,res=Math.round(r.ac/N*0.08/10)*10,vn=Math.max(1,Math.ceil(r.total/6000));
     const c={fl:gr(r.fl/N),acIn:gr(r.ac/N-res),res:gr(res),lv:gr1(r.lv/N),sa:gr(r.sa/N),ol:gr(r.ol/N),
@@ -558,8 +573,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const bakeT=F?stendi+(15+r.proofMin)*ms:r.bake;
     X.push({id:'inforna',phase:'forno',h:'Condisci e inforna',p:'Condisci e inforna alla massima temperatura, 15-20 minuti. È cotta quando il bordo è dorato e sotto è croccante. Se la base cuoce piano, teglia sul livello più basso.',dur:15,timer:true,plan:bakeT});
     if(paneKg>0){
-      X.push({id:'pforno',phase:'forno',h:'Forno a 170 °C per il pane',p:'Sforna l\'ultima pizza, apri lo sportello qualche minuto e porta il forno a 170 °C, statico, senza vapore. Intanto fai la prova del dito sui filoni.',dur:0,timer:false,plan:bakeT+20*ms});
-      X.push({id:'pcuoci',phase:'forno',h:'Cuoci i filoni',p:'170 °C statico, senza vapore, 35-40 minuti. Sono cotti quando, battendo sotto, suonano vuoto.',dur:35,timer:true,plan:bakeT+30*ms});
+      X.push({id:'pforno',phase:'forno',h:'Forno per il pane',p:'Sforna l\'ultima pizza, apri lo sportello qualche minuto e porta il forno a '+ovTxt(r,170)+', senza vapore. Intanto fai la prova del dito sui filoni.',dur:0,timer:false,plan:bakeT+20*ms});
+      X.push({id:'pcuoci',phase:'forno',h:'Cuoci i filoni',p:ovTxt(r,170)+', senza vapore, 35-40 minuti. Sono cotti quando, battendo sotto, suonano vuoto.',dur:35,timer:true,plan:bakeT+30*ms});
       X.push({id:'praff',phase:'forno',h:'Copri i filoni con un telo',p:'Appena sfornati coprili con un telo pulito mentre raffreddano: il vapore ammorbidisce la crosta. Non tagliarli prima di 30 minuti.',dur:0,timer:false,plan:bakeT+70*ms});
     }
     const steps=L.concat(X);
@@ -648,9 +663,9 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     return h;
   }
   function laterHtml(r){
-    if(r.pane&&r.P.tz)return '<ul class="rules"><li><b>Pezzi a '+t1(r.bulkT)+' °C:</b> circa '+r.bulkMin+' minuti, fino al raddoppio.</li><li><b>Negli stampi a '+t1(r.finT)+' °C:</b> circa '+r.finMin+' minuti, finché superano il bordo.</li><li><b>Cottura:</b> 180-190 °C statico, in basso, '+bakeOf(r).txt+' (con stampi bassi fino a 800 g bastano 30-35); alluminio sopra quando è dorato.</li><li><b>Tempi del video:</b> 1 h 30 + 1 h 30 a temperatura ambiente. In cella più calda si accorciano.</li></ul>';
+    if(r.pane&&r.P.tz)return '<ul class="rules"><li><b>Pezzi a '+t1(r.bulkT)+' °C:</b> circa '+r.bulkMin+' minuti, fino al raddoppio.</li><li><b>Negli stampi a '+t1(r.finT)+' °C:</b> circa '+r.finMin+' minuti, finché superano il bordo.</li><li><b>Cottura:</b> '+ovTxt(r,bakeOf(r).T)+', in basso, '+bakeOf(r).txt+' (con stampi bassi fino a 800 g bastano 30-35); alluminio sopra quando è dorato.</li><li><b>Tempi del video:</b> 1 h 30 + 1 h 30 a temperatura ambiente. In cella più calda si accorciano.</li></ul>';
     if(r.pane)return '<ul class="rules">'+(r.P.pre?'<li><b>'+(r.P.pre==='biga'?'Biga':'Poolish')+' a '+t1(r.preT)+' °C per '+t1(r.preH)+' ore.</b> Lievito '+(Math.round(r.preY*100)/100).toLocaleString('it-IT')+'% sulla sua farina: più caldo o più ore, meno lievito.</li>':'')+
-      '<li><b>Puntata a '+t1(r.bulkT)+' °C:</b> '+r.bulkMin+' minuti, con un giro di pieghe a metà.</li><li><b>Lievitazione finale a '+t1(r.finT)+' °C</b>, umida: '+r.finMin+' minuti.</li><li><b>Cottura:</b> '+(()=>{const b=bakeOf(r);return b.T+' °C statico'+(r.P.cassetta?', stampo '+(r.lid?'chiuso':'aperto')+', '+b.txt+', poi fuori dallo stampo su una griglia.':', senza vapore, '+b.txt+', poi sotto un telo.')})()+'</li></ul>';
+      '<li><b>Puntata a '+t1(r.bulkT)+' °C:</b> '+r.bulkMin+' minuti, con un giro di pieghe a metà.</li><li><b>Lievitazione finale a '+t1(r.finT)+' °C</b>, umida: '+r.finMin+' minuti.</li><li><b>Cottura:</b> '+(()=>{const b=bakeOf(r);return ovTxt(r,b.T)+(r.P.cassetta?', stampo '+(r.lid?'chiuso':'aperto')+', '+b.txt+', poi fuori dallo stampo su una griglia.':', senza vapore, '+b.txt+', poi sotto un telo.')})()+'</li></ul>';
     return '<ul class="rules"><li><b>Frigo a '+t1(r.fr)+' °C.</b> '+(r.fr>6?'È caldo per una maturazione lunga: il lievito è ridotto, ma controlla l\'impasto più spesso.':r.fr<2?'Molto freddo: l\'impasto rischia di fermarsi, il lievito è aumentato.':'Il lievito è calcolato su questa temperatura.')+'</li>'+
       '<li><b>Fuori dal frigo a '+t1(r.r2)+' °C:</b> '+hmin(r.outMin)+' prima di stendere.</li>'+
       '<li><b>In teglia a '+t1(r.pT)+' °C:</b> '+r.proofMin+' minuti di lievitazione.</li></ul>';
@@ -935,7 +950,10 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
 
   /* ---- Guida iniziale: una schermata per domanda ---- */
   function startMs(){const t=new Date(S.start).getTime();return isFinite(t)&&t>Date.now()?t:Date.now()}
-  function fld(label,k,val,attrs,ph){return '<label>'+label+'<input type="number" data-k="'+k+'" value="'+(val===''||val==null?'':val)+'" '+(attrs||'')+(ph!=null?' placeholder="'+ph+'"':'')+'></label>'}
+  /* campo numerico: se è vuoto mostra già il valore consigliato, scritto in chiaro */
+  function fld(label,k,val,attrs,ph){
+    const emp=val===''||val==null,num=ph!=null&&ph!==''&&isFinite(+ph),v=emp?(num?ph:''):val;
+    return '<label><span>'+label+(emp&&num?' <em class="def">consigliato</em>':'')+'</span><input type="number" data-k="'+k+'" value="'+v+'" '+(attrs||'')+(ph!=null&&!num?' placeholder="'+ph+'"':'')+'></label>'}
   const WZ=[
     {html:()=>'<canvas id="art" class="art" aria-hidden="true"></canvas><div class="lbl">Con la farina del tuo grano Rebelde</div><h1>Cosa prepari?</h1>'+
       '<label>Prodotto<select data-k="prod" data-rr>'+
@@ -950,24 +968,27 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       '<label>Formato teglia<select data-k="fmt" data-rr><option value="60"'+(S.fmt==='60'?' selected':'')+'>60×40 cm</option><option value="46"'+(S.fmt==='46'?' selected':'')+'>46×33 cm</option><option value="altro"'+(S.fmt==='altro'?' selected':'')+'>Altro</option></select></label>'+
       fld('Impasto per teglia (g)','g',S.g,'min="100" step="10" inputmode="numeric"',Math.round(S.fmt==='altro'?800:r.P.w[S.fmt]))+
       fld('Acqua (% sulla farina)','idr',S.idr,'min="55" max="78" step="1" inputmode="numeric"',r.P.idr)+'</div><div id="der" class="stack"></div>',
-     der:r=>'<p class="msg">Impasto totale: <b>'+(r.total/1000).toFixed(1).replace('.',',')+' kg</b>, con '+gr(r.fl)+' di farina.</p><p class="sub">I campi vuoti usano il valore consigliato. Se la farina assorbe molta acqua sali di qualche punto, se l\'impasto si strappa scendi.</p>'},
-    {html:()=>'<h1>Che impastatrice usi?</h1><div class="chips">'+Object.keys(MIXERS).map(k=>'<button type="button" class="chip'+(S.mixer===k?' on':'')+'" data-mixer="'+k+'"><b>'+MIXERS[k].name+'</b><span>'+MIXERS[k].d+'</span></button>').join('')+'</div>'+
-      fld('Capacità (kg di impasto)','cap',S.cap,'min="0.5" step="0.5" inputmode="decimal"')+'<div id="der" class="stack"></div>',
+     der:r=>'<p class="msg">Impasto totale: <b>'+(r.total/1000).toFixed(1).replace('.',',')+' kg</b>, con '+gr(r.fl)+' di farina.</p><p class="sub">I valori "consigliato" vanno già bene; cambiali solo se serve. Se la farina assorbe molta acqua sali di qualche punto, se l\'impasto si strappa scendi.</p>'},
+    {html:()=>'<h1>Impastatrice e forno</h1><h3 class="grp">Impastatrice</h3><div class="chips">'+Object.keys(MIXERS).map(k=>'<button type="button" class="chip'+(S.mixer===k?' on':'')+'" data-mixer="'+k+'"><b>'+MIXERS[k].name+'</b><span>'+MIXERS[k].d+'</span></button>').join('')+'</div>'+
+      fld('Capacità (kg di impasto)','cap',S.cap,'min="0.5" step="0.5" inputmode="decimal"')+
+      '<h3 class="grp">Forno</h3><div class="chips">'+Object.keys(OVENS).map(k=>'<button type="button" class="chip'+((S.oven||'soft')===k?' on':'')+'" data-oven="'+k+'"><b>'+OVENS[k][0]+'</b><span>'+OVENS[k][1]+'</span></button>').join('')+'</div>'+
+      '<p class="sub">Le temperature di cottura vengono adattate: rispetto allo statico, 10 °C in meno col soft e 20 °C in meno con la ventola piena.</p><div id="der" class="stack"></div>',
      der:r=>loadMsg(r)+'<p class="sub">'+r.mx.rule+'</p>'},
-    {html:r=>'<h1>Temperature dell\'impasto</h1><p class="sub">Misurale col termometro. Farina e vasca prendono la temperatura della stanza in cui stanno.</p><div class="grid">'+
+    {html:r=>'<h1>Temperature</h1><p class="sub">Misura col termometro. I valori scritti sono quelli consigliati: cambia solo quelli diversi da casa tua.</p><h3 class="grp">Impasto</h3><div class="grid">'+
       fld('Sala dove impasti (°C)','room',S.room,'step="0.5" inputmode="decimal"')+fld('Farina (°C)','flourT',S.flourT,'step="0.5" inputmode="decimal"','come la sala')+
-      (r.pane?fld('Impasto finito (°C)','targetP',S.targetP,'min="18" max="29" step="0.5" inputmode="decimal"',r.P.tgt):fld('Impasto finito (°C)','target',S.target,'min="16" max="27" step="0.5" inputmode="decimal"'))+fld('Calore impastatrice (°C)','fric',S.fric,'min="0" max="20" step="0.5" inputmode="decimal"',r.mx.fric)+(r.P&&r.P.tz?fld('Roux (°C): 4 se dal frigo','rxT',S.rxT,'step="0.5" inputmode="decimal"',4):'')+'</div><div id="der" class="stack"></div>',
-     der:r=>waterHtml(r)},
-    {html:r=>r.pane?'<h1>'+(r.P.pre?(r.P.pre==='biga'?'Biga':'Poolish')+' e lievitazioni':'Lievitazioni')+'</h1><div class="grid">'+(r.P.pre?fld('Dove matura '+(r.P.pre==='biga'?'la biga':'il poolish')+' (°C)','preT',S.preT,'step="0.5" inputmode="decimal"',r.P.preT)+fld('Ore di maturazione','preH',S.preH,'min="4" max="30" step="1" inputmode="numeric"',r.P.preH):'')+
-        fld(r.P.tz?'Pezzi, in cella (°C)':'Puntata, in cella (°C)','bulkT',S.bulkT,'step="0.5" inputmode="decimal"',25)+fld(r.P.tz?'Negli stampi (°C)':'Lievitazione finale (°C)','finT',S.finT,'step="0.5" inputmode="decimal"',30)+'</div><div id="der" class="stack"></div>':
-      '<h1>Frigo e giorno del forno</h1><div class="grid">'+fld('Frigo (°C)','fridge',S.fridge,'min="0" max="10" step="0.5" inputmode="decimal"')+
-      fld('Dove si acclimata (°C)','room2',S.room2,'step="0.5" inputmode="decimal"')+fld('Dove lievitano le teglie (°C)','proofT',S.proofT,'step="0.5" inputmode="decimal"')+'</div><div id="der" class="stack"></div>',
-     der:r=>laterHtml(r)},
+      (r.pane?fld('Impasto finito (°C)','targetP',S.targetP,'min="18" max="29" step="0.5" inputmode="decimal"',r.P.tgt):fld('Impasto finito (°C)','target',S.target,'min="16" max="27" step="0.5" inputmode="decimal"'))+fld('Calore impastatrice (°C)','fric',S.fric,'min="0" max="20" step="0.5" inputmode="decimal"',r.mx.fric)+(r.P&&r.P.tz?fld('Roux (°C): 4 se dal frigo','rxT',S.rxT,'step="0.5" inputmode="decimal"',4):'')+'</div>'+
+      (r.pane?'<h3 class="grp">'+(r.P.pre?(r.P.pre==='biga'?'Biga':'Poolish')+' e lievitazioni':'Lievitazioni')+'</h3><div class="grid">'+(r.P.pre?fld('Dove matura '+(r.P.pre==='biga'?'la biga':'il poolish')+' (°C)','preT',S.preT,'step="0.5" inputmode="decimal"',r.P.preT)+fld('Ore di maturazione','preH',S.preH,'min="4" max="30" step="1" inputmode="numeric"',r.P.preH):'')+
+        fld(r.P.tz?'Pezzi, in cella (°C)':'Puntata, in cella (°C)','bulkT',S.bulkT,'step="0.5" inputmode="decimal"',25)+fld(r.P.tz?'Negli stampi (°C)':'Lievitazione finale (°C)','finT',S.finT,'step="0.5" inputmode="decimal"',30)+'</div>':
+      '<h3 class="grp">Frigo e giorno del forno</h3><div class="grid">'+fld('Frigo (°C)','fridge',S.fridge,'min="0" max="10" step="0.5" inputmode="decimal"')+
+      fld('Dove si acclimata (°C)','room2',S.room2,'step="0.5" inputmode="decimal"')+fld('Dove lievitano le teglie (°C)','proofT',S.proofT,'step="0.5" inputmode="decimal"')+'</div>'),
+     der:()=>''},
     {html:r=>r.pane?'<h1>Quando?</h1><label>Ora in cui vuoi infornare<input type="datetime-local" data-k="bake" value="'+S.bake+'"></label><div id="der" class="stack"></div>':'<h1>Quando?</h1><label>Ora di infornata<input type="datetime-local" data-k="bake" value="'+S.bake+'"></label>'+
       '<label>Inizio impasto previsto<input type="datetime-local" data-k="start" value="'+S.start+'"></label>'+
       '<button type="button" class="btn ghost small" data-act="startnow">Inizio adesso</button><div id="der" class="stack"></div>',
      der:(r,t0)=>{const m=timeMsg(r,t0);return '<p class="msg'+(m.bad?' bad':'')+'">'+m.txt+'</p><p class="sub">'+(r.pane?'Gli orari partono da quando premi Inizia: torna qui all\'ora indicata.':'L\'orario vero di inizio lo fissi quando premi Inizia.')+'</p>'}},
-    {html:(r,t0)=>{const m=timeMsg(r,t0);return '<h1>Dosi</h1>'+doseHtml(r)+'<p class="msg'+(m.bad?' bad':'')+'">'+m.txt+'</p><p class="sub">Premendo Inizia le dosi si fissano e parte il primo passaggio.</p>'},der:()=>''}
+    {html:(r,t0)=>{const m=timeMsg(r,t0);return '<h1>Riepilogo</h1><p class="msg'+(m.bad?' bad':'')+'">'+m.txt+'</p>'+
+      '<h3 class="grp">'+(r.pane&&r.P.tz?'Latte':'Acqua')+' e temperatura</h3>'+waterHtml(r)+'<h3 class="grp">Dosi</h3>'+doseHtml(r)+'<h3 class="grp">Tempi</h3>'+laterHtml(r)+
+      '<p class="sub">Premendo Inizia le dosi si fissano e parte il primo passaggio. Ogni dose te la ripeto nel passaggio in cui serve.</p>'},der:()=>''}
   ];
   function derived(){const d=$('der');if(d&&!SES){const t0=startMs();d.innerHTML=WZ[wiz].der(compute(S,t0),t0)}}
 
@@ -991,13 +1012,29 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   }
   const abortBtn=()=>'<div class="stack" style="margin-top:8px"><button type="button" class="btn ghost small danger" data-act="abort">'+(confirmAbort?'Conferma: elimina questa lavorazione senza salvarla':'Interrompi lavorazione')+'</button>'+(confirmAbort?'<p class="sub">Si cancellano passaggi, misure e foto di questa lavorazione. Tocca di nuovo per confermare, oppure Riepilogo per annullare.</p>':'')+'</div>';
   let confirmAbort=false;
+  /* Numeri in evidenza nel testo, e lista "da pesare" quando un passaggio ha più ingredienti */
+  function hlNums(t){return String(t).replace(/(\d+(?:[.,]\d+)?(?:\s?[-–]\s?\d+(?:[.,]\d+)?)?\s?(?:kg|g|°C|minuti|ore|cm)(?![a-zà-ù]))/gi,'<b class="hl">$1</b>')}
+  function weighItems(t){
+    t=String(t).replace(/<[^>]+>/g,'');const L=[];let m;
+    const re=/(\d+(?:[.,]\d+)?)\s?(kg|g) di ([a-zà-ù'][a-zà-ù' ]*?)(?=\s+(?:a|in|sopra|sciolt|ben|tutto|morbid|tenut|insieme|per|più|e\s\d)\b|[,.;:()]|\s+e\s|$)/gi;
+    while((m=re.exec(t)))L.push([m[3].trim(),m[1]+' '+m[2]]);
+    const re2=/\b(il |la |lo |l')?([a-zà-ù]+) \((\d+(?:[.,]\d+)?) (kg|g)\)/gi;
+    while((m=re2.exec(t)))L.push([m[2],m[3]+' '+m[4]]);
+    return L;
+  }
+  let WEIGH={};
+  function weighHtml(s){
+    const L=weighItems(s.p);if(L.length<2)return '';
+    const k=SES?SES.t0+':'+s.id:s.id;WEIGH[k]=WEIGH[k]||{};
+    return '<div class="weigh"><div class="wh">Da pesare · tocca per spuntare</div>'+L.map((x,i)=>'<button type="button" class="wrow'+(WEIGH[k][i]?' ok':'')+'" data-weigh="'+k+'|'+i+'"><span>'+x[0].charAt(0).toUpperCase()+x[0].slice(1)+'</span><b>'+x[1]+'</b></button>').join('')+'</div>';
+  }
   function nowHtml(P,stt){
     if(stt.mode==='end')return judgeHtml(P)+abortBtn();
     const s=stt.s,n=P.steps.length,nx=P.steps[stt.idx+1];let h;
     if(stt.mode==='wait'){
       h='<div class="lbl">In attesa · niente da fare adesso</div><div class="cd" id="cd"></div><p class="sub">Prossimo passaggio: '+fmtT(s.at)+'</p><h1>'+s.h+'</h1><p class="txt">'+s.p+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
     }else{
-      h='<div class="lbl">Adesso · passaggio '+(stt.idx+1)+' di '+n+'</div><h1>'+s.h+'</h1><p class="txt">'+s.p+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
+      h='<div class="lbl">Adesso · passaggio '+(stt.idx+1)+' di '+n+'</div><h1>'+s.h+'</h1>'+weighHtml(s)+'<p class="txt">'+hlNums(s.p)+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
       if(s.timer)h+='<div class="clockbox '+stt.mode+'"><span class="cd" id="cd"></span><button type="button" class="btn ghost small" data-act="retimer">Riavvia timer</button></div>'+
         (stt.mode==='over'?'<p class="msg good">Tempo scaduto. Quando hai finito, premi Fatto.</p>':'<p class="sub">Non serve aspettare il timer: se hai già finito, premi Fatto.</p>');
       if(s.meas)h+='<label>Temperatura misurata (°C)<input type="number" data-meas step="0.5" inputmode="decimal" value="'+(SES.meas||'')+'" placeholder="es. 21"></label><div id="measmsg" class="stack">'+measHtml(P.r)+'</div>';
@@ -1355,6 +1392,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const a=t.dataset.act;
     if(t.dataset.open){SES=ALL[+t.dataset.open]||null;view='now';confirmEnd=false;render();$('view').scrollTop=0;return}
     if(t.dataset.fat){S.fat=t.dataset.fat;saveS();render();return}
+    if(t.dataset.weigh){const [k,i]=t.dataset.weigh.split('|');WEIGH[k]=WEIGH[k]||{};WEIGH[k][i]=!WEIGH[k][i];t.classList.toggle('ok');return}
+    if(t.dataset.oven){S.oven=t.dataset.oven;saveS();render();return}
     if(t.dataset.impshape&&IMP){IMP.shape=t.dataset.impshape;render();return}
     if(t.dataset.lid){S.lid=t.dataset.lid;saveS();render();return}
     if(t.dataset.mixer){S.mixer=t.dataset.mixer;S.cap=MIXERS[S.mixer].cap;S.fric='';saveS();render();return}
