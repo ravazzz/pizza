@@ -30,7 +30,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17p
 .pbar{flex:1;height:12px;border-radius:999px;background:#e4ded5;overflow:hidden}
 .pbar div{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--ember),#f0a03a);transition:width .4s}
 .pbar.full div{background:var(--basil)}
-#view{flex:1;overflow-y:auto;padding:18px 16px 24px;display:flex;flex-direction:column;gap:14px}
+#view{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y;padding:18px 16px 24px;display:flex;flex-direction:column;gap:14px}
 #bar{padding:10px 16px 12px;display:flex;gap:10px;border-top:1px solid var(--line);background:var(--surface)}
 h1,h2,h3{font-family:var(--display);line-height:1.02;margin:0;text-wrap:balance;letter-spacing:.01em}
 h1{font-size:2.5rem;font-weight:900}
@@ -99,6 +99,9 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 #phv .pvc{top:14px;right:14px;width:48px;height:48px;font-size:2rem}
 #phv .pvp,#phv .pvx{top:50%;transform:translateY(-50%);width:48px;height:64px;font-size:2.4rem}
 #phv .pvp{left:6px}#phv .pvx{right:6px}
+#view>*{min-width:0;max-width:100%}#view img,#view table,#view svg{max-width:100%}
+#phv .pvcap{position:absolute;left:0;right:0;bottom:54px;text-align:center;color:#fff;padding:0 20px;font-size:.95rem;line-height:1.35}
+#phv .pvcap b{display:block;font-size:1.05rem}
 #phv .pvn{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#fff;font-weight:700;letter-spacing:.06em}
 #phv img{touch-action:pan-y pinch-zoom}
 .ph[data-ph]{cursor:zoom-in}
@@ -300,7 +303,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 20:30';
+  const VERSION='02/12 20:40';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -751,9 +754,23 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const d=document.getElementById('phv');if(!d||!PV)return;
     const k=PV.keys[PV.i];d.querySelector('img').src=phCache[k]||'';
     d.querySelector('.pvn').textContent=PV.keys.length>1?(PV.i+1)+' / '+PV.keys.length:'';
+    d.querySelector('.pvcap').innerHTML=phCaption(k);
     d.querySelector('.pvp').style.visibility=PV.i>0?'visible':'hidden';
     d.querySelector('.pvx').style.visibility=PV.i<PV.keys.length-1?'visible':'hidden';
     if(!phCache[k])IDB.get(k).then(v=>{if(v){phCache[k]=v;if(PV&&PV.keys[PV.i]===k)d.querySelector('img').src=v}}).catch(()=>{});
+  }
+  /* Didascalia: in quale passaggio e quando è stata fatta la foto */
+  function phCaption(k){
+    for(const ses of ALL.concat(HIST)){
+      const p=(ses.photos||[]).find(x=>x.k===k);if(!p)continue;
+      let step='';
+      try{const P=build(ses.inp,ses.t0,ses),x=P.steps.find(z=>z.id===p.s);step=x?x.h:(/^fine/.test(p.s)?'Risultato finale':'')}catch(e){}
+      let t=p.t||+String(k).replace(/\D/g,'');if(!(t>1e12))t=0;
+      const when=t?new Date(t).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})+' alle '+hm(t):'';
+      const prod=ses.name||(PRODUCTS[ses.inp.prod]||{}).name||'';
+      return (step?'<b>'+esc(step)+'</b>':'')+esc([prod,when].filter(Boolean).join(' · '));
+    }
+    return '';
   }
   function pvGo(n){if(!PV)return;PV.i=clamp(PV.i+n,0,PV.keys.length-1);pvShow()}
   function pvClose(){const d=document.getElementById('phv');if(d)d.remove();PV=null}
@@ -771,7 +788,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const keys=[];document.querySelectorAll('#view img[data-ph]').forEach(x=>{if(!keys.includes(x.dataset.ph))keys.push(x.dataset.ph)});
     PV={keys:keys.length?keys:[im.dataset.ph],i:Math.max(0,keys.indexOf(im.dataset.ph))};
     const d=document.createElement('div');d.id='phv';
-    d.innerHTML='<img alt="Foto"><button type="button" class="pvc" aria-label="Chiudi">×</button><button type="button" class="pvp" aria-label="Precedente">‹</button><button type="button" class="pvx" aria-label="Successiva">›</button><div class="pvn"></div>';
+    d.innerHTML='<img alt="Foto"><button type="button" class="pvc" aria-label="Chiudi">×</button><button type="button" class="pvp" aria-label="Precedente">‹</button><button type="button" class="pvx" aria-label="Successiva">›</button><div class="pvcap"></div><div class="pvn"></div>';
     document.body.appendChild(d);
     let x0=null,y0=0;
     d.addEventListener('touchstart',t=>{x0=t.touches[0].clientX;y0=t.touches[0].clientY},{passive:true});
