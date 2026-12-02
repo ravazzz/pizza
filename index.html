@@ -198,6 +198,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const gr1=x=>(Math.round(x*10)/10).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1})+' g';
   const t1=x=>(Math.round(x*10)/10).toLocaleString('it-IT',{maximumFractionDigits:1});
   const toInput=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+  const fmtD=ms=>new Date(ms).toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const fmtT=ms=>new Date(ms).toLocaleString('it-IT',{weekday:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
   const left=ms=>{const s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+pad(m)+' min':pad(m)+':'+pad(s%60)};
@@ -303,7 +304,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 20:40';
+  const VERSION='02/12 20:50';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1218,7 +1219,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   }
   function histItemHtml(H){
     const P=build(H.inp,H.t0,H),r=P.r,st=strength(H);
-    let h='<div class="lbl">'+fmtT(H.t0)+'</div><h1>'+esc(H.name)+'</h1>';
+    let h='<div class="lbl">'+fmtD(H.t0)+'</div><h1>'+esc(H.name)+'</h1>';
     h+='<table><tbody>'+[['Farina',gr(r.fl)],['Acqua',gr(r.ac)+' · '+Math.round(r.idr*100)+'%'],['Sale',gr(r.sa)],['Olio',gr(r.ol)],['Lievito fresco',gr1(r.lv)+' · '+(Math.round(r.yPct*100)/100).toLocaleString('it-IT')+'%'],['Impastatrice',r.mx.name]]
       .concat(H.meas?[['Impasto a fine lavorazione',t1(+H.meas)+' °C']]:[]).concat(r.pane?[[r.P.cassetta?'Stampi':'Filoni',r.n+' da '+gr(r.g)]]:+(H.inp.paneKg||0)>0?[['Pizza / pane',P.nT+' teglie · '+P.nF+' filoni']]:[['Teglie',r.n+' da '+gr(r.g)]])
       .map(x=>'<tr><td>'+x[0]+'</td><td class="v" style="font-size:1.1rem">'+x[1]+'</td></tr>').join('')+'</tbody></table>';
@@ -1354,7 +1355,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
         v.innerHTML='<h1>Storico</h1>'+(HIST.length?'<ul class="list">'+HIST.map((H,i)=>{
           const avg=histAvg(H),ph=(H.photos||[])[0];
           return '<li><button type="button" class="hcard" data-hist="'+i+'">'+(ph?'<img class="ph" data-ph="'+ph.k+'" alt="">':'<span class="ph"></span>')+
-            '<span><b>'+esc(H.name)+'</b><span class="sub">'+fmtT(H.t0)+' · '+t1(H.fz.total/1000)+' kg</span><br>'+(avg?'<span class="stars">'+t1(avg)+' / 5</span>':'<span class="sub">senza voto</span>')+'</span></button></li>';
+            '<span><b>'+esc(H.name)+'</b><span class="sub">'+fmtD(H.t0)+' · '+t1(H.fz.total/1000)+' kg</span><br>'+(avg?'<span class="stars">'+t1(avg)+' / 5</span>':'<span class="sub">senza voto</span>')+'</span></button></li>';
         }).join('')+'</ul>':'<p class="sub">Ancora vuoto: le lavorazioni finite compaiono qui con voti, foto e misure.</p>');
         bar.innerHTML='<button type="button" class="btn big" data-act="home">Indietro</button>';
         fillPhotos();lastSig='hist';return;
