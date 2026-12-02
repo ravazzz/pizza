@@ -98,7 +98,7 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 #phv span{position:absolute;top:14px;right:16px;color:#fff;font-size:2rem;line-height:1}
 .ph[data-ph]{cursor:zoom-in}
 .phs.mini{display:flex;gap:6px;margin:6px 0 2px 44px;grid-template-columns:none}.phs.mini .ph{width:56px;height:56px}
-.tabs .tab{padding-left:8px;padding-right:8px}
+.tabs{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.tabs .tab{padding-left:2px;padding-right:2px;font-size:.8rem;white-space:nowrap}
 .hl{color:var(--ember);font-weight:700;white-space:nowrap}
 .grid>label{display:flex;flex-direction:column;justify-content:space-between}
 em.def{display:inline;font-style:normal;font-size:.62rem;font-weight:700;color:var(--muted);background:rgba(0,0,0,.05);border-radius:6px;padding:1px 6px;margin-left:6px;text-transform:uppercase;letter-spacing:.06em}
@@ -295,7 +295,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 15:40';
+  const VERSION='02/12 15:50';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1354,7 +1354,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const P=build(SES.inp,SES.t0,SES),stt=state(P),n=P.steps.length,dn=P.steps.filter(s=>SES.done[s.id]).length,pc=Math.round(dn/n*100);
     top.innerHTML='<div class="pbar'+(pc===100?' full':'')+'" role="progressbar" aria-label="Completamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pc+'"><div style="width:'+pc+'%"></div></div><span class="cnt">'+dn+' di '+n+'</span><button type="button" class="bell'+(notifOn()?' on':'')+'" data-act="bell">'+(notifOn()?'Avvisi attivi':'Avvisi spenti')+'</button>';
     if(view==='sum'){
-      v.innerHTML=sumHtml(P,stt);
+      v.innerHTML=sumHtml(P,stt);fillPhotos();
       bar.innerHTML='<button type="button" class="btn ghost nav" data-act="home">Lavorazioni</button><button type="button" class="btn big" data-act="back">Torna a cosa fare adesso</button>';
     }else{
       v.innerHTML=nowHtml(P,stt);
