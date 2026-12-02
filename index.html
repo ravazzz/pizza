@@ -95,7 +95,12 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .fig{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 8px 4px;margin:6px 0 12px}.fig svg{width:100%;height:auto;display:block}
 #phv{position:fixed;inset:0;background:rgba(20,14,10,.94);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px}
 #phv img{max-width:100%;max-height:100%;border-radius:10px;object-fit:contain}
-#phv span{position:absolute;top:14px;right:16px;color:#fff;font-size:2rem;line-height:1}
+#phv button{position:absolute;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:999px;font:inherit;line-height:1;cursor:pointer}
+#phv .pvc{top:14px;right:14px;width:48px;height:48px;font-size:2rem}
+#phv .pvp,#phv .pvx{top:50%;transform:translateY(-50%);width:48px;height:64px;font-size:2.4rem}
+#phv .pvp{left:6px}#phv .pvx{right:6px}
+#phv .pvn{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#fff;font-weight:700;letter-spacing:.06em}
+#phv img{touch-action:pan-y pinch-zoom}
 .ph[data-ph]{cursor:zoom-in}
 .phs.mini{display:flex;gap:6px;margin:6px 0 2px 44px;grid-template-columns:none}.phs.mini .ph{width:56px;height:56px}
 .tabs{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.tabs .tab{padding-left:2px;padding-right:2px;font-size:.8rem;white-space:nowrap}
@@ -295,7 +300,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 15:50';
+  const VERSION='02/12 20:30';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -740,17 +745,43 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   let natSig='';
   function natSync(ev){if(!NAT)return;const sg=JSON.stringify(ev);if(sg===natSig)return;natSig=sg;try{NAT.setAlarms(sg)}catch(e){}}
   function natSave(name,mime,txt){try{return !!NAT.saveFile(name,mime,txt)}catch(e){return false}}
-  /* Foto: tocca per vederla grande, tocca di nuovo per chiudere */
+  /* Foto a tutto schermo: scorri a destra e a sinistra, tocca la × (o indietro) per chiudere */
+  let PV=null;
+  function pvShow(){
+    const d=document.getElementById('phv');if(!d||!PV)return;
+    const k=PV.keys[PV.i];d.querySelector('img').src=phCache[k]||'';
+    d.querySelector('.pvn').textContent=PV.keys.length>1?(PV.i+1)+' / '+PV.keys.length:'';
+    d.querySelector('.pvp').style.visibility=PV.i>0?'visible':'hidden';
+    d.querySelector('.pvx').style.visibility=PV.i<PV.keys.length-1?'visible':'hidden';
+    if(!phCache[k])IDB.get(k).then(v=>{if(v){phCache[k]=v;if(PV&&PV.keys[PV.i]===k)d.querySelector('img').src=v}}).catch(()=>{});
+  }
+  function pvGo(n){if(!PV)return;PV.i=clamp(PV.i+n,0,PV.keys.length-1);pvShow()}
+  function pvClose(){const d=document.getElementById('phv');if(d)d.remove();PV=null}
   document.addEventListener('click',e=>{
-    const v=document.getElementById('phv');if(v){v.remove();e.stopPropagation();return}
+    const v=document.getElementById('phv');
+    if(v){
+      e.stopPropagation();e.preventDefault();
+      if(e.target.closest('.pvp'))pvGo(-1);else if(e.target.closest('.pvx'))pvGo(1);
+      else if(e.target.closest('.pvc')||e.target===v)pvClose();
+      return;
+    }
     const im=e.target.closest&&e.target.closest('img[data-ph]');if(!im||!im.src)return;
     if(im.closest('[data-hist]'))return;
     e.stopPropagation();e.preventDefault();
-    const d=document.createElement('div');d.id='phv';d.innerHTML='<img alt="Foto"><span>×</span>';d.firstChild.src=im.src;document.body.appendChild(d);
+    const keys=[];document.querySelectorAll('#view img[data-ph]').forEach(x=>{if(!keys.includes(x.dataset.ph))keys.push(x.dataset.ph)});
+    PV={keys:keys.length?keys:[im.dataset.ph],i:Math.max(0,keys.indexOf(im.dataset.ph))};
+    const d=document.createElement('div');d.id='phv';
+    d.innerHTML='<img alt="Foto"><button type="button" class="pvc" aria-label="Chiudi">×</button><button type="button" class="pvp" aria-label="Precedente">‹</button><button type="button" class="pvx" aria-label="Successiva">›</button><div class="pvn"></div>';
+    document.body.appendChild(d);
+    let x0=null,y0=0;
+    d.addEventListener('touchstart',t=>{x0=t.touches[0].clientX;y0=t.touches[0].clientY},{passive:true});
+    d.addEventListener('touchend',t=>{if(x0==null)return;const dx=t.changedTouches[0].clientX-x0,dy=t.changedTouches[0].clientY-y0;x0=null;
+      if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))pvGo(dx<0?1:-1);else if(dy>90)pvClose()},{passive:true});
+    pvShow();
   },true);
   window.lvNotif=function(){lastSig='';render()};
   window.lvBack=function(){
-    {const v=document.getElementById('phv');if(v){v.remove();return true}}
+    {if(document.getElementById('phv')){pvClose();return true}}
     if(SES&&view==='sum'){view='now';confirmEnd=false;render();return true}
     if(!SES&&screen==='wiz'&&wiz>0){wiz--;render();return true}
     if(SES||screen!=='home'){SES=null;screen='home';IMP=null;bkMsg='';view='now';confirmEnd=false;releaseAwake();render();return true}
