@@ -203,6 +203,10 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const toInput=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
   const fmtD=ms=>new Date(ms).toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const fmtT=ms=>new Date(ms).toLocaleString('it-IT',{weekday:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  /* Uova: si contano, non si pesano. Un uovo medio sgusciato pesa circa 50 g */
+  const eggN=g=>Math.max(1,Math.round(g/50));
+  const eggs=g=>{const n=eggN(g);return n+(n===1?' uovo':' uova')};
+  const eggsG=g=>{const n=eggN(g);return eggs(g)+(Math.abs(n*50-g)>12?' (ne servirebbero '+String(Math.round(g/50*10)/10).replace('.',',')+')':'')};
   const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
   const left=ms=>{const s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+pad(m)+' min':pad(m)+':'+pad(s%60)};
   const hmin=m=>Math.floor(m/60)+' h '+pad(m%60)+' min';
@@ -312,7 +316,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='02/12 22:30';
+  const VERSION='02/12 22:40';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -490,7 +494,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   }
   function brSteps(r,st,N,T,nF){
     const lot=N>1?' per lotto':'',tm=Math.round(clamp(r.Tmain,0,60)),ml=r.mainAc/N,hold=Math.round(ml*0.15/10)*10;
-    st('i1','impasto','Carica la vasca','Metti '+gr(r.fl/N)+' di farina, '+gr(r.ma/N*100/120)+' di zucchero, '+gr(r.ma/N*20/120)+' di miele, '+gr(r.uo/N)+' di uova intere, la scorza grattugiata di un limone e di un\'arancia (o mandarino), '+gr1(r.mainLv/N)+' di lievito fresco sbriciolato, '+gr(r.sa/N)+' di sale dalla parte opposta al lievito e '+gr(ml-hold)+' di latte intero a '+tm+' °C'+lot+'.',3,{note:'Tieni da parte '+gr(hold)+' di latte: si aggiunge un po\' alla volta mentre impasti. Il miele lo pesi più facile se scaldi un attimo il cucchiaio.'+(tm>35?' Il latte è caldo: non versarlo sul lievito.':'')});
+    st('i1','impasto','Carica la vasca','Metti '+gr(r.fl/N)+' di farina, '+gr(r.ma/N*100/120)+' di zucchero, '+gr(r.ma/N*20/120)+' di miele, '+eggsG(r.uo/N)+' intere, la scorza grattugiata di un limone e di un\'arancia (o mandarino), '+gr1(r.mainLv/N)+' di lievito fresco sbriciolato, '+gr(r.sa/N)+' di sale dalla parte opposta al lievito e '+gr(ml-hold)+' di latte intero a '+tm+' °C'+lot+'.',3,{note:'Tieni da parte '+gr(hold)+' di latte: si aggiunge un po\' alla volta mentre impasti. Il miele lo pesi più facile se scaldi un attimo il cucchiaio.'+(tm>35?' Il latte è caldo: non versarlo sul lievito.':'')});
     st('i2','impasto','Impasta e aggiungi il latte','Impasta 10-12 minuti. Quando l\'impasto ha preso tutto il latte, aggiungi quello tenuto da parte poco alla volta, aspettando che sia assorbito. È pronto quando è liscio, morbido e si stacca dalla vasca.',12,{timer:true,anim:'veil',note:'Con la manitoba l\'impasto regge tanto latte, ma se lo vedi troppo molle lascia indietro l\'ultimo goccio.'});
     st('i7','impasto','Misura la temperatura','Termometro al centro dell\'impasto. Obiettivo '+t1(r.tgt)+' °C, va bene da '+t1(r.tgt-1)+' a '+t1(r.tgt+1)+' °C.',1,{meas:true});
     st('b1','lievitazione','Puntata nel contenitore chiuso','In un contenitore unto, chiuso bene, a '+t1(r.bulkT)+' °C, finché raddoppia: circa '+r.bulkMin+' minuti.',r.bulkMin,{timer:true,anim:'poke',note:'Conta il volume, non il timer.'});
@@ -539,7 +543,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const lot=N>1?' per lotto':'';
     const milk=P.milk?r.mainAc*P.milk/100:0,wat=(r.mainAc-milk)/N,rM=P.milk&&wat<res,rl=rM?'latte':'acqua';
     const liq=P.milk?(wat-(rM?0:res)>=1?gr(wat-(rM?0:res))+' di acqua e ':'')+gr(milk/N-(rM?res:0))+' di latte, insieme a '+tm+' °C':gr(r.mainAc/N-res)+' di acqua a '+tm+' °C';
-    const egg=r.uo>0?', '+gr(r.uo/N)+' di uova sbattute':'',sug=P.cassetta||P.custom,bk=bakeOf(r);
+    const egg=r.uo>0?', '+eggsG(r.uo/N)+' sbattute':'',sug=P.cassetta||P.custom,bk=bakeOf(r);
     st('i1','impasto','Carica la vasca','Metti '+liq+egg+(pre?', poi '+(pre==='biga'?'la biga spezzettata':'il poolish')+' ('+gr((r.preFl+r.preAc)/N)+')':'')+' e '+gr(r.mainFl/N)+' di farina'+lot+'.',3,{note:'Tieni da parte '+gr(res)+' di '+rl+' a '+tr+' °C per lievito e sale.'+(pre==='biga'?' Con la biga l\'impasto è duro all\'inizio: se serve, aggiungi l\'acqua tenuta da parte un po\' alla volta mentre gira.':'')});
     st('i2','impasto','Mescola per amalgamare','Velocità unica, 4 minuti, finché non c\'è più farina asciutta.',4,T);
     if(!pre&&!P.cassetta)st('i3','impasto','Autolisi','Ferma la macchina, copri la vasca e lascia riposare 20 minuti.',20,T);
@@ -665,7 +669,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       '<tr><td colspan="'+(multi?3:2)+'"><b>Impasto finale</b></td></tr>';
     const mk=r.P.milk?r.mainAc*r.P.milk/100:0;
     h+=row('Farina Rebelde','',r.mainFl,gr)+(r.mainAc-mk>=1?row('Acqua',Math.round(clamp(r.Tmain,0,60))+' °C la parte principale, '+Math.round(clamp(r.Tres,0,30))+' °C quella tenuta da parte',r.mainAc-mk,gr):'')+(mk?row('Latte',r.P.br?Math.round(clamp(r.Tmain,0,60))+' °C, intero; il 15% si aggiunge piano':r.mainAc-mk>=1?'alla stessa temperatura dell\'acqua':Math.round(clamp(r.Tmain,0,60))+' °C, una parte tenuta da parte a '+Math.round(clamp(r.Tres,0,30))+' °C',mk,gr):'')+
-      (r.uo>0?row('Uova','sbattute',r.uo,gr):'')+row('Sale',pc(r.sa/r.fl),r.sa,gr)+(r.ma>0?(r.P.br?row('Zucchero','',r.ma*100/120,gr)+row('Miele','1 cucchiaio ogni kg',r.ma*20/120,gr):r.P.cassetta||r.P.custom?row('Zucchero',pc(r.ma/r.fl),r.ma,gr):row('Malto o zucchero','1%',r.ma,gr)):'')+(r.bu>0?row('Burro',pc(r.bu/r.fl)+', morbido',r.bu,gr):'')+(r.ol>0?row('Olio EVO',pc(r.ol/r.fl),r.ol,gr):'')+row('Lievito fresco',(Math.round(r.P.yMain*100)/100).toLocaleString('it-IT')+'%',r.mainLv,gr1)+'</tbody></table>';
+      (r.uo>0?row('Uova','medie, circa 50 g l\'una',r.uo,eggs):'')+row('Sale',pc(r.sa/r.fl),r.sa,gr)+(r.ma>0?(r.P.br?row('Zucchero','',r.ma*100/120,gr)+row('Miele','1 cucchiaio ogni kg',r.ma*20/120,gr):r.P.cassetta||r.P.custom?row('Zucchero',pc(r.ma/r.fl),r.ma,gr):row('Malto o zucchero','1%',r.ma,gr)):'')+(r.bu>0?row('Burro',pc(r.bu/r.fl)+', morbido',r.bu,gr):'')+(r.ol>0?row('Olio EVO',pc(r.ol/r.fl),r.ol,gr):'')+row('Lievito fresco',(Math.round(r.P.yMain*100)/100).toLocaleString('it-IT')+'%',r.mainLv,gr1)+'</tbody></table>';
     h+='<div class="pills"><div class="pill"><b>'+t1(r.total/1000)+' kg</b><span>impasto</span></div><div class="pill"><b>'+r.n+' × '+Math.round(r.g)+'</b><span>'+(r.P.cassetta?'stampi':r.P.br?(r.g>=200?'trecce':'brioche'):'filoni')+' × grammi</span></div><div class="pill"><b>'+Math.round(r.idr*100)+'%</b><span>'+(r.P.milk===100?'latte':r.P.milk?'acqua e latte':'acqua totale')+'</span></div></div>';
     return h;
   }
@@ -1188,6 +1192,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     t=String(t).replace(/<[^>]+>/g,'');const L=[];let m;
     const re=/(\d+(?:[.,]\d+)?)\s?(kg|g) di ([a-zà-ù'][a-zà-ù' ]*?)(?=\s+(?:a|in|sopra|sciolt|ben|tutto|morbid|tenut|insieme|per|più|e\s\d)\b|[,.;:()]|\s+e\s|$)/gi;
     while((m=re.exec(t)))L.push([m[3].trim(),m[1]+' '+m[2]]);
+    const re3=/(\d+) (uov[ao])/gi;while((m=re3.exec(t)))L.push(['Uova medie',m[1]]);
     const re2=/\b(il |la |lo |l')?([a-zà-ù]+) \((\d+(?:[.,]\d+)?) (kg|g)\)/gi;
     while((m=re2.exec(t)))L.push([m[2],m[3]+' '+m[4]]);
     return L;
@@ -1437,7 +1442,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       (I.notes&&I.notes.length?'<p class="msg">'+I.notes.map(esc).join('<br>')+'</p>':'')+
       '<label>Nome<input type="text" data-imp="name" value="'+esc(I.name||'')+'" class="tin"></label>'+
       '<div class="chips"><button type="button" class="chip'+(I.shape!=='stampo'?' on':'')+'" data-impshape="filone"><b>Filoni o pezzi</b><span>Cotti in teglia</span></button><button type="button" class="chip'+(I.shape==='stampo'?' on':'')+'" data-impshape="stampo"><b>Stampi</b><span>Cassetta, plumcake</span></button></div>'+
-      '<h3 class="grp">Ingredienti (g)</h3><div class="grid">'+f('Farina','farina')+f('Acqua','acqua')+f('Latte','latte')+f('Uova','uova')+f('Burro','burro')+f('Olio','olio')+f('Zucchero o miele','zucchero')+f('Sale','sale')+f('Lievito fresco','lievito')+'</div>'+
+      '<h3 class="grp">Ingredienti (g)</h3><div class="grid">'+f('Farina','farina')+f('Acqua','acqua')+f('Latte','latte')+f('Uova (g: 50 a uovo)','uova')+f('Burro','burro')+f('Olio','olio')+f('Zucchero o miele','zucchero')+f('Sale','sale')+f('Lievito fresco','lievito')+'</div>'+
       '<div id="impsum">'+impSum()+'</div>'+
       '<h3 class="grp">Tempi e forno</h3><div class="grid">'+f('Puntata (minuti)','bulk',90)+f('Lievitazione finale (minuti)','fin',60)+f('Forno (°C)','bakeT',I.shape==='stampo'?185:180)+f('Cottura (minuti)','bakeM',35)+f(I.shape==='stampo'?'Impasto per stampo (g)':'Peso a pezzo (g)','g',recipeFromImp(Object.assign({},I,{g:''})).g)+'</div>'+
       '<p class="sub">I campi vuoti usano il valore scritto in grigio. Le dosi vengono riportate alla quantità che sceglierai, sulla tua farina.</p>';
