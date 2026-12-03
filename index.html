@@ -494,7 +494,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   }
   /* Scorza: un limone dà circa 4 g, un'arancia circa 7 g, un mandarino circa 3 g. Il video: 1 limone e 1 arancia per kg di farina */
   function zest(fl){
-    const k=fl/1000,h=Math.max(.5,Math.round(k*2)/2),q=(m,f,pl)=>h===.5?'mezz'+(f?'a ':'o ')+m:h===1?(f?'un\'':'un ')+m:String(h).replace('.5',' e mezzo')+' '+pl,nm=Math.max(1,Math.round(2*k));
+    const k=fl/1000,h=Math.max(.5,Math.round(k*2)/2),q=(m,f,pl)=>h===.5?'mezz'+(f?'a ':'o ')+m:(()=>{const w=Math.floor(h),half=h%1?(f?' e mezza':' e mezzo'):'';return (w===1?(f?'un\'':'un ')+m:w+' '+pl)+half})(),nm=Math.max(1,Math.round(2*k));
     return 'la scorza di '+q('limone',0,'limoni')+' ('+Math.round(4*k)+' g) e di '+q('arancia',1,'arance')+' ('+Math.round(7*k)+' g; oppure '+nm+(nm===1?' mandarino':' mandarini')+')';
   }
   function brSteps(r,st,N,T,nF){
