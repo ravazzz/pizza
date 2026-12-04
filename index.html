@@ -92,6 +92,7 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface);padding:4px;border-radius:999px;border:1px solid var(--line)}
 .tab{font:inherit;font-weight:700;font-size:.85rem;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 2px;cursor:pointer}
 .tab.on{background:var(--ember);color:#fff}
+.act{color:var(--muted);font-weight:500}
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .qb{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:14px 6px;cursor:pointer}
 .qb.on{background:var(--ember);border-color:var(--ember);color:#fff}
@@ -316,7 +317,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='03/12 09:10';
+  const VERSION='04/12 15:40';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -592,6 +593,9 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   }
   function build(inp,t0,ses){
     const B=build0(inp,t0,ses),mx=MIXERS[inp.mixer]||{};
+    {const H=HIST.find(x=>x.inp&&x.inp.prod===inp.prod&&x.act&&x.t0!==t0);if(H)B.steps.forEach(x=>{const a=H.act[x.id];if(a&&x.timer&&x.phase==='impasto'&&!x.wait&&Math.abs(a.min-a.plan)>=1.5){
+      x.note=(x.note?x.note+' ':'')+'L\'ultima volta ('+new Date(H.t0).toLocaleDateString('it-IT',{day:'numeric',month:'short'})+') con la tua farina ci sono voluti '+String(a.min).replace('.',',')+' minuti invece di '+a.plan+'.';
+      if(!(ses&&ses.done&&ses.done[x.id]))x.dur=Math.round(a.min)}})}
     if(mx.noBar)B.steps.forEach(x=>{if(x.phase==='impasto'&&x.timer&&x.dur>=4&&!/ferma la macchina|riposa|autolisi|raffredda/i.test(x.h+' '+x.p)&&!/Senza rompipasta/.test(x.note||''))x.note=(x.note?x.note+' ':'')+'Senza rompipasta: se l\'impasto si avvolge sul gancio e gira a vuoto, ferma, staccalo e giralo.'});
     return B;
   }
@@ -1245,9 +1249,9 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       h='<div class="lbl">In attesa · niente da fare adesso</div><div class="cd" id="cd"></div><p class="sub">Prossimo passaggio: '+fmtT(s.at)+'</p><h1>'+s.h+'</h1><p class="txt">'+s.p+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
     }else{
       h='<div class="lbl">Adesso · passaggio '+(stt.idx+1)+' di '+n+'</div><h1>'+s.h+'</h1>'+figHtml(s.fig)+weighHtml(s)+'<p class="txt">'+hlNums(s.p)+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
-      if(s.timer)h+='<div class="clockbox '+stt.mode+'"><span class="cd" id="cd"></span><button type="button" class="btn ghost small" data-act="retimer">Riavvia timer</button></div>'+
-        (stt.mode==='over'?'<p class="msg good">Tempo scaduto. Quando hai finito, premi Fatto.</p>':'<p class="sub">Non serve aspettare il timer: se hai già finito, premi Fatto.</p>');
-      if(s.meas)h+='<label>Temperatura misurata (°C)<input type="number" data-meas step="0.5" inputmode="decimal" value="'+(SES.meas||'')+'" placeholder="es. 21"></label><div id="measmsg" class="stack">'+measHtml(P.r)+'</div>'+corrHtml();
+      if(s.timer)h+='<div class="clockbox '+stt.mode+'"><span class="cd" id="cd"></span><button type="button" class="btn ghost small" data-act="retimer">Riavvia timer</button></div>'+(s.wait?'':'<p class="sub" id="elap"></p>')+
+        (stt.mode==='over'?'<p class="msg good">Tempo previsto finito: il conteggio va avanti, così si registra quanto ci hai messo davvero. Quando hai finito, premi Fatto.</p>':'<p class="sub">Non serve aspettare il timer: se hai già finito, premi Fatto.</p>');
+      if(s.meas||(s.phase==='impasto'&&s.anim==='veil'))h+='<label>Temperatura misurata (°C)<input type="number" data-meas step="0.5" inputmode="decimal" value="'+(SES.meas||'')+'" placeholder="es. 21"></label><div id="measmsg" class="stack">'+measHtml(P.r)+'</div>'+(s.meas?corrHtml():'');
     }
     h+=qHtml(s);
     if((s.id==='out'||s.id==='stendi'||/^chk/.test(s.id))&&!SES.done.stendi){
@@ -1297,7 +1301,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
         const dn=!!SES.done[s.id],cur=i===stt.idx;
         const when=dn?'fatto alle '+hm(SES.done[s.id]):cur&&stt.mode!=='wait'?'adesso':s.wait?fmtT(s.at):'circa '+fmtT(s.plan);
         h+='<li class="row'+(dn?' done':'')+(cur?' cur':'')+'"><button type="button" class="chk'+(dn?' on':'')+'" data-toggle="'+s.id+'" aria-pressed="'+dn+'" aria-label="'+(dn?'Fatto':'Da fare')+': '+s.h+'"></button>'+
-          '<details><summary><span class="when">'+when+'</span><b>'+s.h+'</b></summary><p>'+s.p+'</p>'+(s.note?'<p>'+s.note+'</p>':'')+'</details>'+((()=>{const t=thumbs(SES,s.id);return t?'<div class="phs mini">'+t+'</div>':''})())+'</li>';
+          '<details><summary><span class="when">'+when+'</span><b>'+s.h+'</b>'+(SES.act&&SES.act[s.id]?'<small class="act"> · '+String(SES.act[s.id].min).replace('.',',')+' min (previsti '+SES.act[s.id].plan+')</small>':'')+'</summary><p>'+s.p+'</p>'+(s.note?'<p>'+s.note+'</p>':'')+'</details>'+((()=>{const t=thumbs(SES,s.id);return t?'<div class="phs mini">'+t+'</div>':''})())+'</li>';
       });
       h+='</ul><p class="sub">Tocca un passaggio per leggere i dettagli, il cerchio per segnarlo fatto o da rifare.</p>';
     }else if(sumTab==='foto'){
@@ -1545,7 +1549,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const fs=$('fst');if(fs&&SES){const P=build(SES.inp,SES.t0,SES);if(P.F)fs.innerHTML=fstText(P)}
     const cd=$('cd');if(!cd)return;
     const now=Date.now();
-    cd.textContent=stt.mode==='wait'?'tra '+left(stt.s.at-now):stt.mode==='run'?left(stt.end-now):'00:00';
+    cd.textContent=stt.mode==='wait'?'tra '+left(stt.s.at-now):stt.mode==='run'?left(stt.end-now):'+'+left(now-stt.end);
+    const el=$('elap');if(el&&SES&&SES.cur)el.textContent='In tutto '+left(now-SES.cur.since)+' · previsti '+stt.s.dur+' min';
   }
   function stText(P,stt){
     const now=Date.now();
@@ -1594,7 +1599,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
   /* ---- Azioni ---- */
-  function complete(id){SES.done[id]=Date.now();if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
+  function complete(id){const nw=Date.now();if(SES.cur&&SES.cur.id===id){const P=build(SES.inp,SES.t0,SES),x=P.steps.find(z=>z.id===id);if(x&&x.timer&&!x.wait&&x.dur){SES.act=SES.act||{};SES.act[id]={min:Math.round((nw-SES.cur.since)/6000)/10,plan:x.dur}}}SES.done[id]=nw;if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
   function readT(){const d=$('tD'),a=$('tA'),e={};if(d&&d.value!==''&&isFinite(+d.value))e.dough=+d.value;if(a&&a.value!==''&&isFinite(+a.value))e.amb=+a.value;return e}
   document.addEventListener('click',e=>{
     const t=e.target.closest('[data-act],[data-tab],[data-toggle],[data-mixer],[data-when],[data-startin],[data-brshape],[data-oven],[data-weigh],[data-impshape],[data-fat],[data-lid],[data-open],[data-ans],[data-rate],[data-place],[data-hist]');if(!t)return;
