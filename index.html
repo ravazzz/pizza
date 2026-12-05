@@ -317,7 +317,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='04/12 15:40';
+  const VERSION='05/12 15:20';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -553,7 +553,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const milk=P.milk?r.mainAc*P.milk/100:0,wat=(r.mainAc-milk)/N,rM=P.milk&&wat<res,rl=rM?'latte':'acqua';
     const liq=P.milk?(wat-(rM?0:res)>=1?gr(wat-(rM?0:res))+' di acqua e ':'')+gr(milk/N-(rM?res:0))+' di latte, insieme a '+tm+' °C':gr(r.mainAc/N-res)+' di acqua a '+tm+' °C';
     const egg=r.uo>0?', '+eggsG(r.uo/N)+' sbattute':'',sug=P.cassetta||P.custom,bk=bakeOf(r);
-    st('i1','impasto','Carica la vasca','Metti '+liq+egg+(pre?', poi '+(pre==='biga'?'la biga spezzettata':'il poolish')+' ('+gr((r.preFl+r.preAc)/N)+')':'')+' e '+gr(r.mainFl/N)+' di farina'+lot+'.',3,{note:'Tieni da parte '+gr(res)+' di '+rl+' a '+tr+' °C per lievito e sale.'+(pre==='biga'?' Con la biga l\'impasto è duro all\'inizio: se serve, aggiungi l\'acqua tenuta da parte un po\' alla volta mentre gira.':'')});
+    st('i1','impasto','Carica la vasca','Metti '+liq+egg+(pre?', poi '+(pre==='biga'?'la biga spezzettata':'il poolish')+' ('+gr((r.preFl+r.preAc)/N)+')':'')+' e '+gr(r.mainFl/N)+' di farina'+lot+'.',3,{note:'Tieni da parte '+gr(res)+' di '+rl+' a '+tr+' °C per lievito e sale. È già compresa nel totale: per sciogliere lievito e sale usa solo questa, non aggiungerne altra.'+(pre==='biga'?' Con la biga l\'impasto è duro all\'inizio: se serve, aggiungi l\'acqua tenuta da parte un po\' alla volta mentre gira.':'')});
     st('i2','impasto','Mescola per amalgamare','Velocità unica, 4 minuti, finché non c\'è più farina asciutta.',4,T);
     if(!pre&&!P.cassetta)st('i3','impasto','Autolisi','Ferma la macchina, copri la vasca e lascia riposare 20 minuti.',20,T);
     st('i4','impasto','Aggiungi il lievito','Sciogli '+gr1(r.mainLv/N)+' di lievito fresco in metà del'+(rM?' latte tenuto':'l\'acqua tenuta')+' da parte ('+tr+' °C) e versalo. Impasta 3 minuti.',3,T);
@@ -596,6 +596,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     {const H=HIST.find(x=>x.inp&&x.inp.prod===inp.prod&&x.act&&x.t0!==t0);if(H)B.steps.forEach(x=>{const a=H.act[x.id];if(a&&x.timer&&x.phase==='impasto'&&!x.wait&&Math.abs(a.min-a.plan)>=1.5){
       x.note=(x.note?x.note+' ':'')+'L\'ultima volta ('+new Date(H.t0).toLocaleDateString('it-IT',{day:'numeric',month:'short'})+') con la tua farina ci sono voluti '+String(a.min).replace('.',',')+' minuti invece di '+a.plan+'.';
       if(!(ses&&ses.done&&ses.done[x.id]))x.dur=Math.round(a.min)}})}
+    B.steps.forEach(x=>{if(x.phase==='impasto'&&x.anim==='veil'&&!/Se dopo 20 minuti/.test(x.note||''))x.note=(x.note?x.note+' ':'')+'Se dopo 20 minuti di macchina non incorda ancora, fermati: in vaschette unte e 3 giri di pieghe ogni 20-30 minuti. Più macchina rompe il glutine.'});
     if(mx.noBar)B.steps.forEach(x=>{if(x.phase==='impasto'&&x.timer&&x.dur>=4&&!/ferma la macchina|riposa|autolisi|raffredda/i.test(x.h+' '+x.p)&&!/Senza rompipasta/.test(x.note||''))x.note=(x.note?x.note+' ':'')+'Senza rompipasta: se l\'impasto si avvolge sul gancio e gira a vuoto, ferma, staccalo e giralo.'});
     return B;
   }
