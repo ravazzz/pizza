@@ -92,6 +92,7 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface);padding:4px;border-radius:999px;border:1px solid var(--line)}
 .tab{font:inherit;font-weight:700;font-size:.85rem;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 2px;cursor:pointer}
 .tab.on{background:var(--ember);color:#fff}
+.phf{margin:0}.phf figcaption{font-size:.75rem;color:var(--muted);text-align:center;margin-top:2px;font-variant-numeric:tabular-nums}
 .act{color:var(--muted);font-weight:500}
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .qb{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:14px 6px;cursor:pointer}
@@ -322,7 +323,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='12/12 11:40';
+  const VERSION='12/12 11:55';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -858,6 +859,10 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     if(!phCache[k])IDB.get(k).then(v=>{if(v){phCache[k]=v;if(PV&&PV.keys[PV.i]===k)d.querySelector('img').src=v}}).catch(()=>{});
   }
   /* Didascalia: in quale passaggio e quando è stata fatta la foto */
+  function phTimer(p){
+    if(!p||!p.tm)return '';const el=p.tm.el,pl=(p.tm.plan||0)*60000;
+    return 'Timer: '+left(el)+(pl?' di '+p.tm.plan+' min'+(el>pl?' (+'+left(el-pl)+')':''):' dall\'inizio del passaggio');
+  }
   function phCaption(k){
     for(const ses of ALL.concat(HIST)){
       const p=(ses.photos||[]).find(x=>x.k===k);if(!p)continue;
@@ -866,7 +871,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       let t=p.t||+String(k).replace(/\D/g,'');if(!(t>1e12))t=0;
       const when=t?new Date(t).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})+' alle '+hm(t):'';
       const prod=ses.name||(PRODUCTS[ses.inp.prod]||{}).name||'';
-      return (step?'<b>'+esc(step)+'</b>':'')+esc([prod,when].filter(Boolean).join(' · '));
+      return (step?'<b>'+esc(step)+'</b>':'')+(p.tm?'<b>'+phTimer(p)+'</b>':'')+esc([prod,when].filter(Boolean).join(' · '))+(t&&ses.t0?' · '+esc(left(t-ses.t0))+' dall\'inizio':'');
     }
     return '';
   }
@@ -1356,7 +1361,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     }else if(sumTab==='foto'){
       const L=SES.photos||[],byStep={};L.forEach(p=>{(byStep[p.s]=byStep[p.s]||[]).push(p)});
       const name=k=>{const x=P.steps.find(z=>z.id===k);return x?x.h:'Altre foto'};
-      h+=L.length?Object.keys(byStep).map(k=>'<h3 class="grp">'+esc(name(k))+'</h3><div class="phs">'+byStep[k].map(p=>'<img class="ph" data-ph="'+p.k+'" alt="Foto">').join('')+'</div>').join('')+'<p class="sub">Tocca una foto per vederla grande.</p>'
+      h+=L.length?Object.keys(byStep).map(k=>'<h3 class="grp">'+esc(name(k))+'</h3><div class="phs">'+byStep[k].map(p=>'<figure class="phf"><img class="ph" data-ph="'+p.k+'" alt="Foto"><figcaption>'+(p.tm?left(p.tm.el):p.t?hm(p.t):'')+'</figcaption></figure>').join('')+'</div>').join('')+'<p class="sub">Tocca una foto per vederla grande.</p>'
         :'<p class="msg">Nessuna foto ancora. Puoi aggiungerle in ogni passaggio, con "Aggiungi foto".</p>';
       h+='<div class="stack">'+photoBlock(stt.s?stt.s.id:'altro').replace(/<div class="phs">[\s\S]*?<\/div>/,'')+'</div>';
     }else if(sumTab==='dosi'){
@@ -1745,8 +1750,10 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   }
   $('pick').addEventListener('change',e=>{
     const f=e.target.files&&e.target.files[0];if(!f||!SES)return;
-    const ses=SES,key=photoKey;
-    shrink(f).then(d=>{const k='f'+Date.now();phCache[k]=d;return IDB.put(k,d).then(()=>{ses.photos=ses.photos||[];ses.photos.push({k:k,s:key,t:Date.now()});saveSes();const sc=$('view').scrollTop;lastSig='';render();$('view').scrollTop=sc})})
+    const ses=SES,key=photoKey,t0p=Date.now();
+    /* momento del timer: minuti dall'inizio del passaggio in corso e minuti previsti */
+    let tm=null;try{if(ses.cur&&ses.cur.id===key){const x=build(ses.inp,ses.t0,ses).steps.find(z=>z.id===key);tm={el:t0p-ses.cur.since,plan:x&&x.timer?x.dur:0}}}catch(e){}
+    shrink(f).then(d=>{const k='f'+Date.now();phCache[k]=d;return IDB.put(k,d).then(()=>{ses.photos=ses.photos||[];ses.photos.push({k:k,s:key,t:t0p,tm:tm});saveSes();const sc=$('view').scrollTop;lastSig='';render();$('view').scrollTop=sc})})
       .catch(()=>{});
   });
   $('loadb').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)restore(f)});
