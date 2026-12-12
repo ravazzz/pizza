@@ -92,6 +92,7 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface);padding:4px;border-radius:999px;border:1px solid var(--line)}
 .tab{font:inherit;font-weight:700;font-size:.85rem;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 2px;cursor:pointer}
 .tab.on{background:var(--ember);color:#fff}
+.prep{margin:10px 0}.prep summary{cursor:pointer;font-weight:600;padding:8px 0}.prep small{color:var(--muted);font-weight:500}
 .phf{margin:0}.phf figcaption{font-size:.75rem;color:var(--muted);text-align:center;margin-top:2px;font-variant-numeric:tabular-nums}
 .act{color:var(--muted);font-weight:500}
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -323,7 +324,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='12/12 11:55';
+  const VERSION='12/12 12:05';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1280,6 +1281,18 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     return L;
   }
   let WEIGH={};
+  /* Mentre aspetti: gli ingredienti dei prossimi passaggi, fino alla prossima attesa lunga */
+  function prepNext(P,stt){
+    const L=[],from=stt.idx+1;let names=[];
+    for(let i=from;i<P.steps.length&&names.length<4;i++){
+      const x=P.steps[i];if(i>from&&(x.wait||(x.timer&&x.dur>=30)))break;
+      const it=weighItems(x.p);if(it.length){names.push(x.h);it.forEach(z=>L.push([z[0],z[1],x.h]))}
+      if(x.timer&&x.dur>=30)break;
+    }
+    if(!L.length)return '';
+    const k=(SES?SES.t0:'')+':prep:'+from;WEIGH[k]=WEIGH[k]||{};
+    return '<details class="prep"'+(stt.mode==='run'||stt.mode==='wait'?' open':'')+'><summary>Intanto prepara: <b>'+names.join(', ')+'</b></summary><div class="weigh">'+L.map((x,i)=>'<button type="button" class="wrow'+(WEIGH[k][i]?' ok':'')+'" data-weigh="'+k+'|'+i+'"><span>'+x[0].charAt(0).toUpperCase()+x[0].slice(1)+(names.length>1?' <small>· '+esc(x[2])+'</small>':'')+'</span><b>'+x[1]+'</b></button>').join('')+'</div></details>';
+  }
   /* Schema dei tre momenti della formatura: pre-forma, riposo, filone */
   function figHtml(f){
     if(!f)return '';
@@ -1317,6 +1330,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     if(s.anim)h+='<div id="how"></div>';
     h+='<div class="stack">'+photoBlock(s.id)+'</div>';
     if(nx)h+='<p class="next">Poi: <b>'+nx.h+'</b>'+(nx.wait?' · '+fmtT(nx.at):'')+'</p>';
+    h+=prepNext(P,stt);
     h+=abortBtn();
     return h;
   }
