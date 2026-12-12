@@ -322,7 +322,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='07/12 19:15';
+  const VERSION='12/12 11:40';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -383,8 +383,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   /* ---- Calcolo ---- */
   function computePane(inp,t0){
     const P=PRODUCTS[inp.prod],mx=MIXERS[inp.mixer]||MIXERS.mono;
-    const n=Math.max(1,+inp.n||(P.pt?2:1)),g=+inp.g||(P.br&&inp.brShape!=='palline'?490:P.g),idr=(+inp.idr||(lastIdr(inp.prod)||{v:P.idr}).v)/100,total=n*g;
-    const capG=Math.max(0.5,+inp.cap||mx.cap)*1000,N=Math.max(1,Math.ceil(total/capG-1e-9));
+    let n=Math.max(1,+inp.n||(P.pt?2:1)),g=+inp.g||(P.br&&inp.brShape!=='palline'?490:P.g),idr=(+inp.idr||(lastIdr(inp.prod)||{v:P.idr}).v)/100,total=n*g;
+    const capG=Math.max(0.5,+inp.cap||mx.cap)*1000;let N=Math.max(1,Math.ceil(total/capG-1e-9));
     const room=num(inp.room,16),flT=num(inp.flourT,room),tgt=num(inp.targetP,P.tgt),fric=num(inp.fric,mx.fric);
     const preT=num(inp.preT,P.preT||18),preH=P.pre?clamp(num(inp.preH,P.preH),4,30):0,bulkT=num(inp.bulkT,P.pt?28:25),finT=num(inp.finT,P.pt?18:30);
     const r5=x=>Math.round(x/5)*5;
@@ -393,7 +393,10 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const buP=P.tz||P.pt?P.burro:P.custom||P.br?(P.burro||0):P.cassetta?(inp.fat!=='olio'?P.burro:0):0,olP=P.custom||P.br||P.pt?(P.olio||0):P.cassetta?(inp.fat!=='olio'?0:P.olioAlt):P.olio;
     const butter=buP>0,fatP=buP+olP,saP=(P.sale||2)/100,uoP=(P.uova||0)/100;
     const yTot=P.yMain+(P.pre?preY*P.preF/100:0);
-    const incP=(P.inc||0)/100,fl=total/(1+idr+saP+fatP/100+uoP+P.malto/100+yTot/100+incP),ac=fl*idr;
+    const incP=(P.inc||0)/100,den=1+idr+saP+fatP/100+uoP+P.malto/100+yTot/100+incP;
+    /* modalità "quanta farina": la farina comanda, il numero di pezzi lo calcola l'app (peso del pezzo come indicato) */
+    if(inp.qmode==='farina'&&+inp.flKg>0){total=+inp.flKg*1000*den;n=Math.max(1,Math.round(total/g));g=total/n;N=Math.max(1,Math.ceil(total/capG-1e-9))}
+    const fl=total/den,ac=fl*idr;
     const preFl=P.pre?fl*P.preF/100:0,preAc=P.pre?preFl*P.preIdr/100:0,preLv=preFl*preY/100,mainFl=fl-preFl,mainAc=ac-preAc,mainLv=fl*P.yMain/100;
     const kgB=total/N/1000,k=clamp(0.4/Math.sqrt(kgB),0.06,0.25);
     /* roux (tang zhong): parte di farina e latte cotti prima; entra nella vasca alla sua temperatura */
@@ -1193,12 +1196,12 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       SOON.map(g=>'<optgroup label="'+g[0]+'">'+g[1].map(n=>'<option disabled>'+n+' (in arrivo)</option>').join('')+'</optgroup>').join('')+
       '</select></label><p class="msg">'+esc(PRODUCTS[S.prod].d)+'</p>'+(PRODUCTS[S.prod].custom?'<div class="actions"><button type="button" class="btn ghost small" data-act="impedit">Modifica ricetta</button><button type="button" class="btn ghost small danger" data-act="impdel">'+(confirmEnd?'Conferma eliminazione':'Elimina ricetta')+'</button></div>':''),der:()=>''},
     {html:r=>r.pane?'<h1>'+(r.P.pt?'Quanti panettoni?':r.P.cassetta?'Quanti stampi?':r.P.br?(S.brShape==='palline'?'Quante brioche?':'Quante trecce?'):'Quanti filoni?')+'</h1>'+(r.P.br?'<div class="chips"><button type="button" class="chip'+(S.brShape!=='palline'?' on':'')+'" data-brshape="trecce"><b>Trecce</b><span>Grandi, 4 col chilo di farina</span></button><button type="button" class="chip'+(S.brShape==='palline'?' on':'')+'" data-brshape="palline"><b>Brioche</b><span>Merendine singole da 70 g</span></button></div>':'')+(r.P.cassetta?(r.P.custom||r.P.tz?'':'<div class="chips"><button type="button" class="chip'+(S.fat!=='olio'?' on':'')+'" data-fat="burro"><b>Burro</b><span>Ricco: mollica fine, profumo di pancarrè</span></button><button type="button" class="chip'+(S.fat==='olio'?' on':'')+'" data-fat="olio"><b>Olio</b><span>Più leggero, sapore neutro</span></button></div>')+
-      (r.P.tz?'':'<div class="chips"><button type="button" class="chip'+(S.lid!=='aperto'?' on':'')+'" data-lid="chiuso"><b>Stampo chiuso</b><span>Con coperchio: fette quadrate, crosta sottile</span></button><button type="button" class="chip'+(S.lid==='aperto'?' on':'')+'" data-lid="aperto"><b>Stampo aperto</b><span>Senza coperchio: cupola dorata sopra</span></button></div>')+(r.P.tz?'<p class="sub">Impasto per stampo: lunghezza × larghezza × altezza in cm, diviso 3. Per 30×10×10 fa 1.000 g.</p>':''):'')+'<div class="grid">'+fld(r.P.pt?'Numero di panettoni':r.P.cassetta?'Numero di stampi':r.P.br?(S.brShape==='palline'?'Numero di brioche':'Numero di trecce'):'Numero di filoni','n',S.n,'min="1" max="200" step="1" inputmode="numeric"')+fld(r.P.pt?'Impasto per pirottino (g; 1 kg di panettone ≈ 1030 g)':r.P.cassetta?'Impasto per stampo (g)':r.P.br?(S.brShape==='palline'?'Peso di una brioche (g)':'Peso di una treccia (g)'):'Peso a filone (g)','g',S.g,'min="30" step="5" inputmode="numeric"',r.P.br&&S.brShape!=='palline'?490:r.P.g)+fld(r.P.tz||r.P.br?'Latte (% sulla farina)':'Acqua (% sulla farina)','idr',S.idr,'min="40" max="85" step="1" inputmode="numeric"',(lastIdr(S.prod)||{v:r.P.idr}).v)+(()=>{const L=lastIdr(S.prod);return L?'<p class="sub">'+(r.P.tz||r.P.br?'Latte':'Acqua')+' al '+L.v+'%: è quello che ha retto la tua farina l\'ultima volta ('+new Date(L.when).toLocaleDateString('it-IT',{day:'numeric',month:'long'})+'). La ricetta originale dice '+r.P.idr+'%.</p>':''})()+'</div><div id="der" class="stack"></div>':
+      (r.P.tz?'':'<div class="chips"><button type="button" class="chip'+(S.lid!=='aperto'?' on':'')+'" data-lid="chiuso"><b>Stampo chiuso</b><span>Con coperchio: fette quadrate, crosta sottile</span></button><button type="button" class="chip'+(S.lid==='aperto'?' on':'')+'" data-lid="aperto"><b>Stampo aperto</b><span>Senza coperchio: cupola dorata sopra</span></button></div>')+(r.P.tz?'<p class="sub">Impasto per stampo: lunghezza × larghezza × altezza in cm, diviso 3. Per 30×10×10 fa 1.000 g.</p>':''):'')+'<div class="chips"><button type="button" class="chip'+(S.qmode!=='farina'?' on':'')+'" data-qmode="pezzi"><b>Quanti pezzi</b><span>Numero e peso</span></button><button type="button" class="chip'+(S.qmode==='farina'?' on':'')+'" data-qmode="farina"><b>Quanta farina</b><span>I pezzi li conta l\'app</span></button></div><div class="grid">'+(S.qmode==='farina'?fld('Farina (kg)','flKg',S.flKg,'min="0.2" step="0.1" inputmode="decimal"',Math.round(r.fl/100)/10):fld(r.P.pt?'Numero di panettoni':r.P.cassetta?'Numero di stampi':r.P.br?(S.brShape==='palline'?'Numero di brioche':'Numero di trecce'):'Numero di filoni','n',S.n,'min="1" max="200" step="1" inputmode="numeric"'))+fld(r.P.pt?'Impasto per pirottino (g; 1 kg di panettone ≈ 1030 g)':r.P.cassetta?'Impasto per stampo (g)':r.P.br?(S.brShape==='palline'?'Peso di una brioche (g)':'Peso di una treccia (g)'):'Peso a filone (g)','g',S.g,'min="30" step="5" inputmode="numeric"',r.P.br&&S.brShape!=='palline'?490:r.P.g)+fld(r.P.tz||r.P.br?'Latte (% sulla farina)':'Acqua (% sulla farina)','idr',S.idr,'min="40" max="85" step="1" inputmode="numeric"',(lastIdr(S.prod)||{v:r.P.idr}).v)+(()=>{const L=lastIdr(S.prod);return L?'<p class="sub">'+(r.P.tz||r.P.br?'Latte':'Acqua')+' al '+L.v+'%: è quello che ha retto la tua farina l\'ultima volta ('+new Date(L.when).toLocaleDateString('it-IT',{day:'numeric',month:'long'})+'). La ricetta originale dice '+r.P.idr+'%.</p>':''})()+'</div><div id="der" class="stack"></div>':
       '<h1>Quanta ne fai?</h1><div class="grid">'+fld('Numero di teglie','n',S.n,'min="1" max="60" step="1" inputmode="numeric"')+
       '<label>Formato teglia<select data-k="fmt" data-rr><option value="60"'+(S.fmt==='60'?' selected':'')+'>60×40 cm</option><option value="46"'+(S.fmt==='46'?' selected':'')+'>46×33 cm</option><option value="altro"'+(S.fmt==='altro'?' selected':'')+'>Altro</option></select></label>'+
       fld('Impasto per teglia (g)','g',S.g,'min="100" step="10" inputmode="numeric"',Math.round(S.fmt==='altro'?800:r.P.w[S.fmt]))+
       fld('Acqua (% sulla farina)','idr',S.idr,'min="55" max="78" step="1" inputmode="numeric"',r.P.idr)+'</div><div id="der" class="stack"></div>',
-     der:r=>'<p class="msg">Impasto totale: <b>'+(r.total/1000).toFixed(1).replace('.',',')+' kg</b>, con '+gr(r.fl)+' di farina.</p><p class="sub">I valori "consigliato" vanno già bene; cambiali solo se serve. Se la farina assorbe molta acqua sali di qualche punto, se l\'impasto si strappa scendi.</p>'},
+     der:r=>'<p class="msg">Impasto totale: <b>'+(r.total/1000).toFixed(1).replace('.',',')+' kg</b>, con '+gr(r.fl)+' di farina'+(r.pane&&S.qmode==='farina'?': vengono <b>'+r.n+' pezzi da '+gr(r.g)+'</b>':'')+'.</p><p class="sub">I valori "consigliato" vanno già bene; cambiali solo se serve. Se la farina assorbe molta acqua sali di qualche punto, se l\'impasto si strappa scendi.</p>'},
     {html:()=>'<h1>Impastatrice e forno</h1><h3 class="grp">Impastatrice</h3><div class="chips">'+Object.keys(MIXERS).map(k=>'<button type="button" class="chip'+(S.mixer===k?' on':'')+'" data-mixer="'+k+'"><b>'+MIXERS[k].name+'</b><span>'+MIXERS[k].d+'</span></button>').join('')+'</div>'+
       fld('Capacità (kg di impasto)','cap',S.cap,'min="0.5" step="0.5" inputmode="decimal"')+
       '<h3 class="grp">Forno</h3><div class="chips">'+Object.keys(OVENS).map(k=>'<button type="button" class="chip'+((S.oven||'soft')===k?' on':'')+'" data-oven="'+k+'"><b>'+OVENS[k][0]+'</b><span>'+OVENS[k][1]+'</span></button>').join('')+'</div>'+
@@ -1648,7 +1651,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   function complete(id){const nw=Date.now();if(SES.cur&&SES.cur.id===id){const P=build(SES.inp,SES.t0,SES),x=P.steps.find(z=>z.id===id);if(x&&x.timer&&!x.wait&&x.dur){SES.act=SES.act||{};SES.act[id]={min:Math.round((nw-SES.cur.since)/6000)/10,plan:x.dur}}}SES.done[id]=nw;if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
   function readT(){const d=$('tD'),a=$('tA'),e={};if(d&&d.value!==''&&isFinite(+d.value))e.dough=+d.value;if(a&&a.value!==''&&isFinite(+a.value))e.amb=+a.value;return e}
   document.addEventListener('click',e=>{
-    const t=e.target.closest('[data-act],[data-tab],[data-toggle],[data-mixer],[data-when],[data-startin],[data-brshape],[data-oven],[data-weigh],[data-impshape],[data-fat],[data-lid],[data-open],[data-ans],[data-rate],[data-place],[data-hist]');if(!t)return;
+    const t=e.target.closest('[data-act],[data-tab],[data-toggle],[data-mixer],[data-qmode],[data-when],[data-startin],[data-brshape],[data-oven],[data-weigh],[data-impshape],[data-fat],[data-lid],[data-open],[data-ans],[data-rate],[data-place],[data-hist]');if(!t)return;
     if(t.dataset.ans&&SES){
       const [sid,q,i]=t.dataset.ans.split('|'),k=sid+':'+q;SES.q=SES.q||{};
       if(SES.q[k]===+i)delete SES.q[k];else{SES.q[k]=+i;const o=QDEF[q].o[+i];if(q==='vol'&&o[3]!=null)addLog(SES,{k:'v',v:o[3]})}
@@ -1664,6 +1667,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     if(t.dataset.brshape){S.brShape=t.dataset.brshape;S.g='';S.n=S.brShape==='palline'?28:4;saveS();render();return}
     if(t.dataset.when){S.when=t.dataset.when;saveS();render();return}
     if(t.dataset.startin!=null){S.startIn=+t.dataset.startin;saveS();render();return}
+    if(t.dataset.qmode){S.qmode=t.dataset.qmode;if(S.qmode==='farina'&&!S.flKg){const r0=compute(S,startMs());S.flKg=Math.round(r0.fl/100)/10}saveS();render();return}
     if(t.dataset.oven){S.oven=t.dataset.oven;saveS();render();return}
     if(t.dataset.impshape&&IMP){IMP.shape=t.dataset.impshape;render();return}
     if(t.dataset.lid){S.lid=t.dataset.lid;saveS();render();return}
