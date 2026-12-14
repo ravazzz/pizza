@@ -92,6 +92,7 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface);padding:4px;border-radius:999px;border:1px solid var(--line)}
 .tab{font:inherit;font-weight:700;font-size:.85rem;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 2px;cursor:pointer}
 .tab.on{background:var(--ember);color:#fff}
+.sched td{padding:6px 4px}.sched tr.key td{font-weight:700}.sched tr:not(.key) td{color:var(--muted)}
 .prep{margin:10px 0}.prep summary{cursor:pointer;font-weight:600;padding:8px 0}.prep small{color:var(--muted);font-weight:500}
 .phf{margin:0}.phf figcaption{font-size:.75rem;color:var(--muted);text-align:center;margin-top:2px;font-variant-numeric:tabular-nums}
 .act{color:var(--muted);font-weight:500}
@@ -330,7 +331,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='14/12 17:00';
+  const VERSION='14/12 17:15';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -843,8 +844,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     }
     if(r.pane){
       if(!isFinite(r.want))return {bad:true,block:true,txt:'Imposta l\'ora in cui vuoi infornare.'};
-      const late=r.ideal<Date.now()-5*60000;
-      return {bad:late,txt:'Per infornare '+fmtT(r.want)+(r.P.pre?(r.P.pre==='biga'?' prepara la biga':' prepara il poolish'):' inizia')+' <b>'+fmtT(r.ideal)+'</b>.'+(late?' È già passato: se inizi adesso inforni verso <b>'+fmtT(r.bake)+'</b>.':' Se inizi adesso inforni verso '+fmtT(r.bake)+'.')};
+      const ist=idealStart(r),late=ist<Date.now()-5*60000;
+      return {bad:late,txt:'Per infornare '+fmtT(r.want)+(r.P.pre||r.P.ptb?(r.P.pre==='poolish'?' prepara il poolish':' prepara la biga'):' inizia')+' <b>'+fmtT(ist)+'</b>.'+(late?' È già passato: se inizi adesso inforni verso <b>'+fmtT(estBake())+'</b>.':' Se inizi adesso inforni verso '+fmtT(estBake())+'.')};
     }
     if(!isFinite(r.bake))return {bad:true,block:true,txt:'Imposta l\'ora di infornata.'};
     if(r.bake<=t0||r.hoursY<=0)return {bad:true,block:true,txt:'Non c\'è tempo: l\'infornata deve essere almeno un giorno dopo l\'inizio dell\'impasto.'};
@@ -1274,7 +1275,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       '<button type="button" class="btn ghost small" data-act="startnow">Inizio adesso</button><div id="der" class="stack"></div>',
      der:(r,t0)=>{const m=timeMsg(r,t0);return '<p class="msg'+(m.bad?' bad':'')+'">'+m.txt+'</p><p class="sub">'+(r.pane?(S.when==='bake'?'Gli orari partono da quando premi Inizia: torna qui all\'ora indicata.':(+S.startIn?'Puoi premere Inizia già adesso: parte l\'attesa e ti avviso quando è ora di impastare.':'Gli orari partono da quando premi Inizia.')):'L\'orario vero di inizio lo fissi quando premi Inizia.')+'</p>'}},
     {html:(r,t0)=>{const m=timeMsg(r,t0);return '<h1>Riepilogo</h1><p class="msg'+(m.bad?' bad':'')+'">'+m.txt+'</p>'+
-      '<h3 class="grp">'+(r.pane&&(r.P.tz||r.P.br||r.P.milk===100)?'Latte':'Acqua')+' e temperatura</h3>'+waterHtml(r)+'<h3 class="grp">Dosi</h3>'+doseHtml(r)+'<h3 class="grp">Tempi</h3>'+laterHtml(r)+
+      '<h3 class="grp">'+(r.pane&&(r.P.tz||r.P.br||r.P.milk===100)?'Latte':'Acqua')+' e temperatura</h3>'+waterHtml(r)+'<h3 class="grp">Dosi</h3>'+doseHtml(r)+'<h3 class="grp">Tempi</h3>'+laterHtml(r)+(r.pane?scheduleHtml(r):'')+
       '<p class="sub">Premendo Inizia le dosi si fissano e parte il primo passaggio. Ogni dose te la ripeto nel passaggio in cui serve.</p>'},der:()=>''}
   ];
   function derived(){const d=$('der');if(d&&!SES){const t0=startMs();d.innerHTML=WZ[wiz].der(compute(S,t0),t0)}}
@@ -1327,6 +1328,26 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     return L;
   }
   let WEIGH={};
+  /* Ora di partenza che fa cadere la cottura esattamente all'ora voluta (corregge le stime con i passaggi veri) */
+  function estBake(){try{const P=build(S,Date.now()),ck=P.steps.find(x=>x.id==='cuoci');return ck?ck.plan:NaN}catch(e){return NaN}}
+  function idealStart(r){
+    if(!isFinite(r.ideal)||!isFinite(r.want))return r.ideal;
+    let T0=r.ideal;
+    for(let i=0;i<3;i++){try{const P=build(S,T0),ck=P.steps.find(x=>x.id==='cuoci');if(!ck)break;const d=r.want-ck.plan;if(Math.abs(d)<60000)break;T0+=d}catch(e){break}}
+    return T0;
+  }
+  /* Orari previsti di ogni passaggio, prima di iniziare */
+  function scheduleHtml(r){
+    let T0=S.when==='bake'&&isFinite(r.ideal)?idealStart(r):Date.now(),P;
+    try{P=build(S,T0)}catch(e){return ''}
+    const big=x=>x.phase==='impasto'&&(x.timer&&x.dur>=8)||x.id==='cuoci'||/^(bg|lv|rx|f1|pf|proof)$/.test(x.id);
+    let lastDay='';
+    const rows=P.steps.filter(x=>!x.wait||x.id==='pr0').map(x=>{
+      const t=x.plan,d=new Date(t).toLocaleDateString('it-IT',{weekday:'long',day:'numeric'}),day=d!==lastDay?(lastDay=d,'<tr><td colspan="2"><b>'+d.charAt(0).toUpperCase()+d.slice(1)+'</b></td></tr>'):'';
+      return day+'<tr'+(big(x)?' class="key"':'')+'><td>'+esc(x.h)+'</td><td class="v">'+hm(t)+'</td></tr>';
+    }).join('');
+    return '<h3 class="grp">Orari</h3><table class="sched"><tbody>'+rows+'</tbody></table><p class="sub">Orari previsti partendo '+(S.when==='bake'?'all\'ora indicata':'adesso')+'. Durante la lavorazione si aggiornano da soli quando premi Fatto.</p>';
+  }
   /* Mentre aspetti: gli ingredienti dei prossimi passaggi, fino alla prossima attesa lunga */
   function prepNext(P,stt){
     const L=[],from=stt.idx+1;let names=[];
