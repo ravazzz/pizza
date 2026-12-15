@@ -335,7 +335,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='15/12 11:05';
+  const VERSION='15/12 11:15';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1729,10 +1729,27 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   function paintHome(){
     ALL.forEach((ses,i)=>{const el=$('hc'+i);if(!el)return;const P=build(ses.inp,ses.t0,ses),st=state(P,ses);el.textContent=stText(P,st);el.className='st'+(st.mode==='over'||st.mode==='do'?' hot':'')});
   }
+  /* Avviso "prepara gli ingredienti": un'ora prima di un passaggio con ingredienti che arriva dopo un'attesa lunga */
+  const PREP_MIN=60;
+  function prepAlerts(P,stt,ses,now){
+    const out=[];
+    for(let i=Math.max(1,stt.idx+1);i<P.steps.length;i++){
+      const x=P.steps[i],pv=P.steps[i-1];if(ses.done[x.id]||x.wait)continue;
+      const long=pv.wait||(pv.timer&&pv.dur>=PREP_MIN+15);if(!long)continue;
+      const it=weighItems(x.p);if(!it.length)continue;
+      const t=x.plan-PREP_MIN*60000;if(!(t>now-60000))continue;
+      out.push({id:x.id,t:t,h:x.h,body:it.map(z=>z[0].charAt(0).toUpperCase()+z[0].slice(1)+' '+z[1]).join(', ')});
+      if(out.length>=3)break;
+    }
+    return out;
+  }
   function tick(){
     const now=Date.now();let open=null;const EV=[];
     ALL.forEach(ses=>{
       const P=build(ses.inp,ses.t0,ses),stt=state(P,ses),tag=ALL.length>1?P.r.P.name+': ':'';
+      const PA=prepAlerts(P,stt,ses,now);
+      if(NAT)PA.forEach(a=>EV.push({t:a.t,title:tag+'Tra un\'ora: '+a.h+'. Prepara gli ingredienti',body:a.body}));
+      else PA.forEach(a=>{const k='prep:'+a.id;ses.fired=ses.fired||{};if(now>=a.t&&now-a.t<10*60000&&!ses.fired[k]){ses.fired[k]=1;saveSes();notify(tag+'tra un\'ora: '+a.h+'. Prepara gli ingredienti',a.body)}});
       if(NAT){
         if(stt.s&&stt.mode==='run')EV.push({t:stt.end,title:tag+'Tempo scaduto: '+stt.s.h,body:'Quando hai finito, premi Fatto.'});
         P.steps.forEach((x,i)=>{if(x.wait&&!ses.done[x.id]&&x.at>now&&i>=stt.idx){const nx=P.steps[i+1];EV.push({t:x.at,title:tag+'Fine attesa: '+x.h,body:nx?'Adesso: '+nx.h+'. '+String(nx.p).replace(/<[^>]+>/g,''):'Apri l\'app per il passaggio successivo.'})}});
