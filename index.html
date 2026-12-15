@@ -335,7 +335,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='15/12 11:00';
+  const VERSION='15/12 11:00b';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1394,7 +1394,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   function peekHtml(P,stt,i){
     const s=P.steps[i],dn=SES.done[s.id],a=SES.act&&SES.act[s.id];
     const when=dn?'<p class="msg good">Fatto '+fmtT(dn).replace(/^oggi,? ?/,'alle ')+(a?' · ci hai messo '+String(a.min).replace('.',',')+' minuti (previsti '+a.plan+')':'')+'</p>':
-      '<p class="msg">'+(i<stt.idx?'Saltato':'Previsto '+fmtT(s.wait?s.at:s.plan))+(s.dur&&!s.wait?' · '+s.dur+' minuti':'')+'</p>';
+      '<p class="msg">'+(i<stt.idx?'Saltato':s.wait?'Attesa da '+fmtT(s.at-s.waitH*3600000)+' a <b>'+fmtT(s.at)+'</b>: a quell\'ora si passa al passaggio dopo':'Previsto '+fmtT(s.plan)+(s.dur?' · '+s.dur+' minuti':''))+'</p>';
     const ph=thumbs(SES,s.id);
     return stepNav(P,i,stt.idx)+'<h1>'+s.h+'</h1>'+when+figHtml(s.fig)+weighHtml(s)+'<p class="txt">'+hlNums(s.p)+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'')+
       (s.anim?'<div id="how"></div>':'')+(ph?'<div class="phs">'+ph+'</div>':'')+'<span id="cd" hidden></span>';
