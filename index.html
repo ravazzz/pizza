@@ -93,6 +93,10 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .tab{font:inherit;font-weight:700;font-size:.85rem;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 2px;cursor:pointer}
 .tab.on{background:var(--ember);color:#fff}
 .sched td{padding:6px 4px}.sched tr.key td{font-weight:700}.sched tr:not(.key) td{color:var(--muted)}
+.stepnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.stepnav span{font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;flex:1}
+.snb{width:48px;height:48px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ember);font-size:1.9rem;line-height:1;cursor:pointer;flex:none}
+.snb:disabled{opacity:.3;cursor:default}
 .prep{margin:10px 0}.prep summary{cursor:pointer;font-weight:600;padding:8px 0}.prep small{color:var(--muted);font-weight:500}
 .phf{margin:0}.phf figcaption{font-size:.75rem;color:var(--muted);text-align:center;margin-top:2px;font-variant-numeric:tabular-nums}
 .act{color:var(--muted);font-weight:500}
@@ -331,7 +335,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='15/12 10:05';
+  const VERSION='15/12 11:00';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -947,9 +951,14 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))pvGo(dx<0?1:-1);else if(dy>90)pvClose()},{passive:true});
     pvShow();
   },true);
+  {let sx=null,sy=0;const V=$('view');
+    V.addEventListener('touchstart',e=>{if(!SES||view!=='now'||document.getElementById('phv'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+    V.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;
+      if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){if(e.target.closest&&e.target.closest('input,canvas,.weigh'))return;const b=document.querySelector('[data-act='+(dx<0?'peeknext':'peekprev')+']');if(b&&!b.disabled)b.click()}},{passive:true});}
   window.lvNotif=function(){lastSig='';render()};
   window.lvBack=function(){
     {if(document.getElementById('phv')){pvClose();return true}}
+    if(SES&&PEEK!=null&&view!=='sum'){PEEK=null;render();return true}
     if(SES&&view==='sum'){view='now';confirmEnd=false;render();return true}
     if(!SES&&screen==='wiz'&&wiz>0){wiz--;render();return true}
     if(SES||screen!=='home'){SES=null;screen='home';IMP=null;bkMsg='';view='now';confirmEnd=false;releaseAwake();render();return true}
@@ -1376,13 +1385,27 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const k=SES?SES.t0+':'+s.id:s.id;WEIGH[k]=WEIGH[k]||{};
     return '<div class="weigh"><div class="wh">Da pesare · tocca per spuntare</div>'+L.map((x,i)=>'<button type="button" class="wrow'+(WEIGH[k][i]?' ok':'')+'" data-weigh="'+k+'|'+i+'"><span>'+x[0].charAt(0).toUpperCase()+x[0].slice(1)+'</span><b>'+x[1]+'</b></button>').join('')+'</div>';
   }
+  /* Sfoglia i passaggi (frecce o scorrimento): solo per guardare, non cambia nulla della lavorazione */
+  let PEEK=null;
+  function stepNav(P,i,cur){
+    const n=P.steps.length;
+    return '<div class="stepnav"><button type="button" class="snb" data-act="peekprev"'+(i<=0?' disabled':'')+' aria-label="Passaggio precedente">‹</button><span>'+(i===cur?'Adesso · ':'')+'passaggio '+(i+1)+' di '+n+'</span><button type="button" class="snb" data-act="peeknext"'+(i>=n-1?' disabled':'')+' aria-label="Passaggio successivo">›</button></div>';
+  }
+  function peekHtml(P,stt,i){
+    const s=P.steps[i],dn=SES.done[s.id],a=SES.act&&SES.act[s.id];
+    const when=dn?'<p class="msg good">Fatto '+fmtT(dn).replace(/^oggi,? ?/,'alle ')+(a?' · ci hai messo '+String(a.min).replace('.',',')+' minuti (previsti '+a.plan+')':'')+'</p>':
+      '<p class="msg">'+(i<stt.idx?'Saltato':'Previsto '+fmtT(s.wait?s.at:s.plan))+(s.dur&&!s.wait?' · '+s.dur+' minuti':'')+'</p>';
+    const ph=thumbs(SES,s.id);
+    return stepNav(P,i,stt.idx)+'<h1>'+s.h+'</h1>'+when+figHtml(s.fig)+weighHtml(s)+'<p class="txt">'+hlNums(s.p)+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'')+
+      (s.anim?'<div id="how"></div>':'')+(ph?'<div class="phs">'+ph+'</div>':'')+'<span id="cd" hidden></span>';
+  }
   function nowHtml(P,stt){
     if(stt.mode==='end')return judgeHtml(P)+abortBtn();
     const s=stt.s,n=P.steps.length,nx=P.steps[stt.idx+1];let h;
     if(stt.mode==='wait'){
-      h='<div class="lbl">In attesa · niente da fare adesso</div><div class="cd" id="cd"></div><p class="sub">Prossimo passaggio: '+fmtT(s.at)+'</p><h1>'+s.h+'</h1><p class="txt">'+s.p+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
+      h=stepNav(P,stt.idx,stt.idx)+'<div class="lbl">In attesa · niente da fare adesso</div><div class="cd" id="cd"></div><p class="sub">Prossimo passaggio: '+fmtT(s.at)+'</p><h1>'+s.h+'</h1><p class="txt">'+s.p+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
     }else{
-      h='<div class="lbl">Adesso · passaggio '+(stt.idx+1)+' di '+n+'</div><h1>'+s.h+'</h1>'+figHtml(s.fig)+weighHtml(s)+'<p class="txt">'+hlNums(s.p)+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
+      h=stepNav(P,stt.idx,stt.idx)+'<h1>'+s.h+'</h1>'+figHtml(s.fig)+weighHtml(s)+'<p class="txt">'+hlNums(s.p)+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
       if(s.timer)h+='<div class="clockbox '+stt.mode+'"><span class="cd" id="cd"></span><button type="button" class="btn ghost small" data-act="retimer">Riavvia timer</button></div>'+(s.wait?'':'<p class="sub" id="elap"></p>')+
         (stt.mode==='over'?'<p class="msg good">Tempo previsto finito: il conteggio va avanti, così si registra quanto ci hai messo davvero. Quando hai finito, premi Fatto.</p>':'<p class="sub">Non serve aspettare il timer: se hai già finito, premi Fatto.</p>');
       if(s.meas||(s.phase==='impasto'&&s.anim==='veil'))h+='<label>Temperatura misurata (°C)<input type="number" data-meas step="0.5" inputmode="decimal" value="'+(SES.meas||'')+'" placeholder="es. 21"></label><div id="measmsg" class="stack">'+measHtml(P.r)+'</div>'+(s.meas?corrHtml():'');
@@ -1669,7 +1692,13 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     if(view==='sum'){
       v.innerHTML=sumHtml(P,stt);fillPhotos();
       bar.innerHTML='<button type="button" class="btn ghost nav" data-act="home">Lavorazioni</button><button type="button" class="btn big" data-act="back">Torna a cosa fare adesso</button>';
+    }else if(PEEK!=null&&stt.mode!=='end'&&PEEK!==stt.idx&&P.steps[PEEK]){
+      v.innerHTML=peekHtml(P,stt,PEEK);const ps=P.steps[PEEK];
+      if(ps.anim&&$('how'))addHowto($('how'),ps.anim,ps.id);
+      fillPhotos();
+      bar.innerHTML='<button type="button" class="btn ghost nav" data-act="sum">Riepilogo</button><button type="button" class="btn big" data-act="peeknow">Torna a adesso</button>';
     }else{
+      PEEK=null;
       v.innerHTML=nowHtml(P,stt);
       if(stt.s&&stt.s.anim&&$('how'))addHowto($('how'),stt.s.anim,stt.s.id);
       fillPhotos();
@@ -1679,7 +1708,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     lastSig=sigOf(stt);paint(stt);
     if(stt.s&&stt.s.phase==='impasto')keepAwake();else releaseAwake();
   }
-  const sigOf=stt=>view+'|'+sumTab+'|'+(stt.s?stt.s.id:'end')+'|'+stt.mode+'|'+(SES?SES.t0:0);
+  const sigOf=stt=>view+'|'+PEEK+'|'+sumTab+'|'+(stt.s?stt.s.id:'end')+'|'+stt.mode+'|'+(SES?SES.t0:0);
   function paint(stt){
     const fs=$('fst');if(fs&&SES){const P=build(SES.inp,SES.t0,SES);if(P.F)fs.innerHTML=fstText(P)}
     const cd=$('cd');if(!cd)return;
@@ -1772,7 +1801,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
         bulk:p.bulk,fin:p.fin,bakeT:p.bakeT,bakeM:p.bakeM,g:p.g,notes:['Dosi riportate a 1 kg di farina.']};screen='imp';render();$('view').scrollTop=0;return}
     if(a==='impdel'){if(!confirmEnd){confirmEnd=true;render();return}confirmEnd=false;const k=S.prod;MINE=MINE.filter(x=>x.key!==k);saveMine();
       if(!ALL.some(x=>x.inp.prod===k)&&!HIST.some(x=>x.inp&&x.inp.prod===k)){delete PANE[k];delete PRODUCTS[k]}S.prod='pane-diretto';saveS();render();return}
-    if(a==='home'){SES=null;screen='home';bkMsg='';view='now';confirmEnd=false;releaseAwake();render();$('view').scrollTop=0}
+    if(a==='home'){PEEK=null;SES=null;screen='home';bkMsg='';view='now';confirmEnd=false;releaseAwake();render();$('view').scrollTop=0}
     else if(a==='new'){screen='wiz';wiz=0;fixDates();render();$('view').scrollTop=0}
     else if(a==='next'){wiz=Math.min(WZ.length-1,wiz+1);render();$('view').scrollTop=0}
     else if(a==='prev'){wiz=Math.max(0,wiz-1);render();$('view').scrollTop=0}
@@ -1783,9 +1812,11 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       SES={inp:inp,t0:t0,done:{},cur:null,fired:{},meas:'',fz:fz};ALL.push(SES);saveSes();
       view='now';sumTab='steps';ensureAudio();askNotif();render();$('view').scrollTop=0;
     }
-    else if(a==='done'){const stt=state(build(SES.inp,SES.t0,SES));if(stt.s)complete(stt.s.id);$('view').scrollTop=0}
+    else if(a==='peekprev'||a==='peeknext'){const P=build(SES.inp,SES.t0,SES),stt=state(P),cur=PEEK==null?stt.idx:PEEK;PEEK=clamp(cur+(a==='peekprev'?-1:1),0,P.steps.length-1);if(PEEK===stt.idx)PEEK=null;render();$('view').scrollTop=0}
+    else if(a==='peeknow'){PEEK=null;render();$('view').scrollTop=0}
+    else if(a==='done'){PEEK=null;const stt=state(build(SES.inp,SES.t0,SES));if(stt.s)complete(stt.s.id);$('view').scrollTop=0}
     else if(a==='retimer'){SES.cur.since=Date.now();const stt=state(build(SES.inp,SES.t0,SES));if(stt.s)delete SES.fired[stt.s.id];saveSes();ensureAudio();lastSig='';tick()}
-    else if(a==='sum'){view='sum';render();$('view').scrollTop=0}
+    else if(a==='sum'){PEEK=null;view='sum';render();$('view').scrollTop=0}
     else if(a==='back'){view='now';confirmEnd=false;render();$('view').scrollTop=0}
     else if(a==='logm'||a==='logout'||a==='login'){
       const e=readT(),pl=selPlace!=null?PLACES[selPlace]:null,out=isOut(SES);
