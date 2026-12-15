@@ -335,7 +335,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='15/12 11:00b';
+  const VERSION='15/12 11:05';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1360,8 +1360,9 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   /* Mentre aspetti: gli ingredienti dei prossimi passaggi, fino alla prossima attesa lunga */
   function prepNext(P,stt){
     const L=[],from=stt.idx+1;let names=[];
+    const lim=Date.now()+2*3600000;
     for(let i=from;i<P.steps.length&&names.length<4;i++){
-      const x=P.steps[i];if(i>from&&(x.wait||(x.timer&&x.dur>=30)))break;
+      const x=P.steps[i];if(x.wait||(x.plan&&x.plan>lim)||(i>from&&x.timer&&x.dur>=30))break;
       const it=weighItems(x.p);if(it.length){names.push(x.h);it.forEach(z=>L.push([z[0],z[1],x.h]))}
       if(x.timer&&x.dur>=30)break;
     }
