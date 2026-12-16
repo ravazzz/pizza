@@ -335,7 +335,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='15/12 11:15';
+  const VERSION='16/12 14:35';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1781,7 +1781,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
   /* ---- Azioni ---- */
-  function complete(id){const nw=Date.now();if(SES.cur&&SES.cur.id===id){const P=build(SES.inp,SES.t0,SES),x=P.steps.find(z=>z.id===id);if(x&&x.timer&&!x.wait&&x.dur){SES.act=SES.act||{};SES.act[id]={min:Math.round((nw-SES.cur.since)/6000)/10,plan:x.dur}}}SES.done[id]=nw;if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
+  function complete(id){const nw=Date.now();if(SES.cur&&SES.cur.id===id){const P=build(SES.inp,SES.t0,SES),x=P.steps.find(z=>z.id===id);if(x&&x.timer&&!x.wait&&x.dur){const mn=Math.round((nw-SES.cur.since)/6000)/10;if(mn<=x.dur*2.5+15){SES.act=SES.act||{};SES.act[id]={min:mn,plan:x.dur}}}}SES.done[id]=nw;if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
   function readT(){const d=$('tD'),a=$('tA'),e={};if(d&&d.value!==''&&isFinite(+d.value))e.dough=+d.value;if(a&&a.value!==''&&isFinite(+a.value))e.amb=+a.value;return e}
   document.addEventListener('click',e=>{
     const t=e.target.closest('[data-act],[data-tab],[data-toggle],[data-mixer],[data-qmode],[data-when],[data-startin],[data-brshape],[data-oven],[data-weigh],[data-impshape],[data-fat],[data-lid],[data-open],[data-ans],[data-rate],[data-place],[data-hist]');if(!t)return;
