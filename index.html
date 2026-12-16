@@ -105,7 +105,7 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .qb.on{background:var(--ember);border-color:var(--ember);color:#fff}
 .fig{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 8px 4px;margin:6px 0 12px}.fig svg{width:100%;height:auto;display:block}
 #phv{position:fixed;inset:0;background:rgba(20,14,10,.94);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px}
-#phv img{max-width:100%;max-height:100%;border-radius:10px;object-fit:contain}
+#phv img,#phv video{max-width:100%;max-height:100%;border-radius:10px;object-fit:contain}#phv video{max-height:calc(100% - 130px)}
 #phv button{position:absolute;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:999px;font:inherit;line-height:1;cursor:pointer}
 #phv .pvc{top:14px;right:14px;width:48px;height:48px;font-size:2rem}
 #phv .pvp,#phv .pvx{top:50%;transform:translateY(-50%);width:48px;height:64px;font-size:2.4rem}
@@ -193,6 +193,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   <div id="bar"></div>
 </div>
 <input type="file" id="pick" accept="image/*" capture="environment" hidden>
+<input type="file" id="pickv" accept="video/*" capture="environment" hidden>
 <input type="file" id="loadb" accept="application/json,.json" hidden>
 <script>
 (function(){
@@ -335,7 +336,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='16/12 16:20';
+  const VERSION='16/12 18:30';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -389,8 +390,23 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('foto'))};im.src=u;
     });
   }
+  /* Video: il file resta nel telefono (IndexedDB, chiave k+'v'); come miniatura un fotogramma con il simbolo ▶ */
+  function poster(file){
+    return new Promise(res=>{
+      const u=URL.createObjectURL(file),v=document.createElement('video');let ok=false;
+      v.muted=true;v.playsInline=true;v.preload='auto';
+      const draw=()=>{if(ok)return;ok=true;let w=v.videoWidth||480,h=v.videoHeight||480;const sc=Math.min(1,640/Math.max(w,h));w=Math.round(w*sc);h=Math.round(h*sc);
+        const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#3a2a1e';g.fillRect(0,0,w,h);try{g.drawImage(v,0,0,w,h)}catch(e){}
+        const r=Math.min(w,h)*.16;g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.arc(w/2,h/2,r,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(w/2-r*.35,h/2-r*.5);g.lineTo(w/2+r*.55,h/2);g.lineTo(w/2-r*.35,h/2+r*.5);g.fill();
+        const d=isFinite(v.duration)?v.duration:0;URL.revokeObjectURL(u);res({img:c.toDataURL('image/jpeg',.8),dur:d})};
+      v.onloadeddata=()=>{try{v.currentTime=Math.min(.5,(v.duration||1)/2)}catch(e){draw()}};
+      v.onseeked=draw;v.onerror=draw;setTimeout(draw,6000);v.src=u;
+    });
+  }
+  const isVid=k=>{for(const x of ALL.concat(HIST)){const p=(x.photos||[]).find(z=>z.k===k);if(p)return !!p.v}return false};
+  const phDel=p=>{IDB.del(p.k).catch(()=>{});if(p.v)IDB.del(p.k+'v').catch(()=>{})};
   const thumbs=(ses,key)=>(ses.photos||[]).filter(p=>!key||p.s===key).map(p=>'<img class="ph" data-ph="'+p.k+'" alt="Foto">').join('');
-  const photoBlock=key=>'<div class="phs">'+thumbs(SES,key)+'</div><button type="button" class="btn ghost small" data-act="photo" data-pk="'+key+'">Aggiungi foto</button>';
+  const photoBlock=key=>'<div class="phs">'+thumbs(SES,key)+'</div><button type="button" class="btn ghost small" data-act="photo" data-pk="'+key+'">Aggiungi foto</button><button type="button" class="btn ghost small" data-act="video" data-pk="'+key+'">Fai un video</button>';
   let photoKey='';
 
   /* ---- Calcolo ---- */
@@ -904,7 +920,10 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   let PV=null;
   function pvShow(){
     const d=document.getElementById('phv');if(!d||!PV)return;
-    const k=PV.keys[PV.i];d.querySelector('img').src=phCache[k]||'';
+    const k=PV.keys[PV.i],vd=d.querySelector('video'),im0=d.querySelector('img');
+    if(vd){try{vd.pause()}catch(e){}if(PV.url){URL.revokeObjectURL(PV.url);PV.url=null}vd.removeAttribute('src');vd.hidden=true;im0.hidden=false}
+    if(vd&&isVid(k)){im0.hidden=true;vd.hidden=false;IDB.get(k+'v').then(b=>{if(!b||!PV||PV.keys[PV.i]!==k)return;PV.url=URL.createObjectURL(b);vd.src=PV.url;vd.play().catch(()=>{})}).catch(()=>{})}
+    im0.src=phCache[k]||'';
     d.querySelector('.pvn').textContent=PV.keys.length>1?(PV.i+1)+' / '+PV.keys.length:'';
     d.querySelector('.pvcap').innerHTML=phCaption(k);
     d.querySelector('.pvp').style.visibility=PV.i>0?'visible':'hidden';
@@ -924,12 +943,12 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       let t=p.t||+String(k).replace(/\D/g,'');if(!(t>1e12))t=0;
       const when=t?new Date(t).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})+' alle '+hm(t):'';
       const prod=ses.name||(PRODUCTS[ses.inp.prod]||{}).name||'';
-      return (step?'<b>'+esc(step)+'</b>':'')+(p.tm?'<b>'+phTimer(p)+'</b>':'')+esc([prod,when].filter(Boolean).join(' · '))+(t&&ses.t0?' · '+esc(left(t-ses.t0))+' dall\'inizio':'');
+      return (p.v?'<b>Video'+(p.dur?' · '+p.dur+' s':'')+'</b>':'')+(step?'<b>'+esc(step)+'</b>':'')+(p.tm?'<b>'+phTimer(p)+'</b>':'')+esc([prod,when].filter(Boolean).join(' · '))+(t&&ses.t0?' · '+esc(left(t-ses.t0))+' dall\'inizio':'');
     }
     return '';
   }
   function pvGo(n){if(!PV)return;PV.i=clamp(PV.i+n,0,PV.keys.length-1);pvShow()}
-  function pvClose(){const d=document.getElementById('phv');if(d)d.remove();PV=null}
+  function pvClose(){const d=document.getElementById('phv');if(PV&&PV.url)URL.revokeObjectURL(PV.url);if(d)d.remove();PV=null}
   document.addEventListener('click',e=>{
     const v=document.getElementById('phv');
     if(v){
@@ -944,7 +963,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const keys=[];document.querySelectorAll('#view img[data-ph]').forEach(x=>{if(!keys.includes(x.dataset.ph))keys.push(x.dataset.ph)});
     PV={keys:keys.length?keys:[im.dataset.ph],i:Math.max(0,keys.indexOf(im.dataset.ph))};
     const d=document.createElement('div');d.id='phv';
-    d.innerHTML='<img alt="Foto"><button type="button" class="pvc" aria-label="Chiudi">×</button><button type="button" class="pvp" aria-label="Precedente">‹</button><button type="button" class="pvx" aria-label="Successiva">›</button><div class="pvcap"></div><div class="pvn"></div>';
+    d.innerHTML='<img alt="Foto"><video controls playsinline hidden></video><button type="button" class="pvc" aria-label="Chiudi">×</button><button type="button" class="pvp" aria-label="Precedente">‹</button><button type="button" class="pvx" aria-label="Successiva">›</button><div class="pvcap"></div><div class="pvn"></div>';
     document.body.appendChild(d);
     let x0=null,y0=0;
     d.addEventListener('touchstart',t=>{x0=t.touches[0].clientX;y0=t.touches[0].clientY},{passive:true});
@@ -1470,7 +1489,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       const L=SES.photos||[],byStep={};L.forEach(p=>{(byStep[p.s]=byStep[p.s]||[]).push(p)});
       const name=k=>{const x=P.steps.find(z=>z.id===k);return x?x.h:'Altre foto'};
       h+=L.length?Object.keys(byStep).map(k=>'<h3 class="grp">'+esc(name(k))+'</h3><div class="phs">'+byStep[k].map(p=>'<figure class="phf"><img class="ph" data-ph="'+p.k+'" alt="Foto"><figcaption>'+(p.tm?left(p.tm.el):p.t?hm(p.t):'')+'</figcaption></figure>').join('')+'</div>').join('')+'<p class="sub">Tocca una foto per vederla grande.</p>'
-        :'<p class="msg">Nessuna foto ancora. Puoi aggiungerle in ogni passaggio, con "Aggiungi foto".</p>';
+        :'<p class="msg">Nessuna foto ancora. Puoi aggiungerle in ogni passaggio, con "Aggiungi foto" o "Fai un video".</p>';
       h+='<div class="stack">'+photoBlock(stt.s?stt.s.id:'altro').replace(/<div class="phs">[\s\S]*?<\/div>/,'')+'</div>';
     }else if(sumTab==='dosi'){
       const st=strength(SES);
@@ -1855,8 +1874,9 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       addLog(SES,e);render();
     }
     else if(a==='photo'){photoKey=t.dataset.pk||'';$('pick').value='';$('pick').click()}
+    else if(a==='video'){photoKey=t.dataset.pk||'';$('pickv').value='';$('pickv').click()}
     else if(a==='hist'){screen='hist';confirmEnd=false;render();$('view').scrollTop=0}
-    else if(a==='hdel'){if(!confirmEnd){confirmEnd=true;render()}else{const H=HIST[histSel];(H.photos||[]).forEach(p=>IDB.del(p.k).catch(()=>{}));HIST.splice(histSel,1);saveHist();confirmEnd=false;screen='hist';render()}}
+    else if(a==='hdel'){if(!confirmEnd){confirmEnd=true;render()}else{const H=HIST[histSel];(H.photos||[]).forEach(phDel);HIST.splice(histSel,1);saveHist();confirmEnd=false;screen='hist';render()}}
     else if(a==='places'){screen='places';render();$('view').scrollTop=0}
     else if(a==='pladd'){PLACES.push({n:'Nuovo posto',t:20});savePl();render()}
     else if(a==='pldel'){PLACES.splice(+t.dataset.i,1);savePl();render()}
@@ -1872,7 +1892,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     else if(a==='end'){if(!confirmEnd){confirmEnd=true;render()}else endSes()}
     else if(a==='abort'){
       if(!confirmAbort){confirmAbort=true;lastSig='';render();const v=$('view');v.scrollTop=v.scrollHeight;return}
-      (SES.photos||[]).forEach(p=>IDB.del(p.k).catch(()=>{}));
+      (SES.photos||[]).forEach(phDel);
       ALL=ALL.filter(x=>x!==SES);SES=null;saveSes();confirmAbort=false;screen='home';view='now';releaseAwake();fixDates();render();
     }
     else if(a==='endnow')endSes();
@@ -1892,6 +1912,13 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     let tm=null;try{if(ses.cur&&ses.cur.id===key){const x=build(ses.inp,ses.t0,ses).steps.find(z=>z.id===key);tm={el:t0p-ses.cur.since,plan:x&&x.timer?x.dur:0}}}catch(e){}
     shrink(f).then(d=>{const k='f'+Date.now();phCache[k]=d;return IDB.put(k,d).then(()=>{ses.photos=ses.photos||[];ses.photos.push({k:k,s:key,t:t0p,tm:tm});saveSes();const sc=$('view').scrollTop;lastSig='';render();$('view').scrollTop=sc})})
       .catch(()=>{});
+  });
+  $('pickv').addEventListener('change',e=>{
+    const f=e.target.files&&e.target.files[0];if(!f||!SES)return;
+    const ses=SES,key=photoKey,t0p=Date.now();
+    let tm=null;try{if(ses.cur&&ses.cur.id===key){const x=build(ses.inp,ses.t0,ses).steps.find(z=>z.id===key);tm={el:t0p-ses.cur.since,plan:x&&x.timer?x.dur:0}}}catch(e){}
+    poster(f).then(pp=>{const k='f'+Date.now();phCache[k]=pp.img;return IDB.put(k+'v',f).then(()=>IDB.put(k,pp.img)).then(()=>{ses.photos=ses.photos||[];ses.photos.push({k:k,s:key,t:t0p,tm:tm,v:1,dur:Math.round(pp.dur)});saveSes();const sc=$('view').scrollTop;lastSig='';render();$('view').scrollTop=sc})})
+      .catch(()=>{alert('Non sono riuscito a salvare il video (forse è troppo lungo per lo spazio del telefono).')});
   });
   $('loadb').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)restore(f)});
   $('view').addEventListener('input',e=>{

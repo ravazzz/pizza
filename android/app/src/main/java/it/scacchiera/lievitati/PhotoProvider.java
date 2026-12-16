@@ -41,7 +41,7 @@ public class PhotoProvider extends ContentProvider {
         return c;
     }
 
-    @Override public String getType(Uri u) { return "image/jpeg"; }
+    @Override public String getType(Uri u) { String n = u.getLastPathSegment(); return n != null && n.endsWith(".mp4") ? "video/mp4" : "image/jpeg"; }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }
     @Override public int delete(Uri u, String s, String[] a) { return 0; }
     @Override public int update(Uri u, ContentValues v, String s, String[] a) { return 0; }

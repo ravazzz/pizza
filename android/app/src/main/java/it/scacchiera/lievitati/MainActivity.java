@@ -66,8 +66,8 @@ public class MainActivity extends Activity {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
                 Intent pick = p.createIntent();
-                boolean img = false;
-                for (String t : p.getAcceptTypes()) if (t != null && t.startsWith("image")) img = true;
+                boolean img = false, vid = false;
+                for (String t : p.getAcceptTypes()) { if (t != null && t.startsWith("image")) img = true; if (t != null && t.startsWith("video")) vid = true; }
                 Intent chooser = Intent.createChooser(pick, img ? "Foto" : "Scegli il file");
                 photoUri = null;
                 if (img) {
@@ -79,6 +79,21 @@ public class MainActivity extends Activity {
                         Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
                         cam.putExtra(MediaStore.EXTRA_OUTPUT, photoUri);
                         cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        if (p.isCaptureEnabled()) chooser = cam;
+                        else chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                    } catch (Exception e) { photoUri = null; }
+                } else if (vid) {
+                    try {
+                        File dir = new File(getCacheDir(), "foto");
+                        dir.mkdirs();
+                        File[] old = dir.listFiles();
+                        if (old != null) for (File x : old) if (System.currentTimeMillis() - x.lastModified() > 3600000L) x.delete();
+                        File f = new File(dir, "v" + System.currentTimeMillis() + ".mp4");
+                        photoUri = PhotoProvider.uriFor(f);
+                        Intent cam = new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
+                        cam.putExtra(MediaStore.EXTRA_OUTPUT, photoUri);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        chooser = Intent.createChooser(pick, "Video");
                         if (p.isCaptureEnabled()) chooser = cam;
                         else chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
                     } catch (Exception e) { photoUri = null; }
