@@ -335,7 +335,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='16/12 16:10';
+  const VERSION='16/12 16:20';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -605,7 +605,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     }
     const done=ses?ses.done:{},now=Date.now();let t=t0;
     L.forEach(s=>{
-      if(s.waitH){s.wait=true;s.at=t+s.waitH*3600000;s.plan=s.at;t=done[s.id]?done[s.id]:Math.max(t,s.at);return}
+      if(s.waitH){s.wait=true;s.at=t+s.waitH*3600000;s.plan=s.at;t=done[s.id]?done[s.id]:Math.max(t,s.at,ses?now:0);return}
       if(done[s.id]){s.plan=done[s.id];t=done[s.id]}
       else if(ses&&ses.cur&&ses.cur.id===s.id){s.plan=ses.cur.since;t=Math.max(now,ses.cur.since+s.dur*60000)}
       else{s.plan=t;t+=s.dur*60000}
@@ -679,7 +679,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const s=P.steps[idx];
     if(!ses.cur||ses.cur.id!==s.id){ses.cur={id:s.id,since:now};saveSes()}
     let mode='do',end=0;
-    if(s.wait&&now<s.at)mode='wait';
+    if(s.wait&&now<s.at){mode='wait';end=s.at}
+    else if(s.wait&&!(s.timer&&s.dur)){mode='over';end=s.at}
     else if(s.timer&&s.dur){end=(s.wait?Math.max(ses.cur.since,s.at):ses.cur.since)+s.dur*60000;mode=now<end?'run':'over'}
     return {idx:idx,s:s,mode:mode,end:end};
   }
@@ -1395,7 +1396,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   function peekHtml(P,stt,i){
     const s=P.steps[i],dn=SES.done[s.id],a=SES.act&&SES.act[s.id];
     const when=dn?'<p class="msg good">Fatto '+fmtT(dn).replace(/^oggi,? ?/,'alle ')+(a?' · ci hai messo '+String(a.min).replace('.',',')+' minuti (previsti '+a.plan+')':'')+'</p>':
-      '<p class="msg">'+(i<stt.idx?'Saltato':s.wait?'Attesa da '+fmtT(s.at-s.waitH*3600000)+' a <b>'+fmtT(s.at)+'</b>: a quell\'ora si passa al passaggio dopo':'Previsto '+fmtT(s.plan)+(s.dur?' · '+s.dur+' minuti':''))+'</p>';
+      '<p class="msg">'+(i<stt.idx?'Saltato':s.wait?'Attesa da '+fmtT(s.at-s.waitH*3600000)+' a <b>'+fmtT(s.at)+'</b>: poi il conteggio va avanti finché non premi Fatto':'Previsto '+fmtT(s.plan)+(s.dur?' · '+s.dur+' minuti':''))+'</p>';
     const ph=thumbs(SES,s.id);
     return stepNav(P,i,stt.idx)+'<h1>'+s.h+'</h1>'+when+figHtml(s.fig)+weighHtml(s)+'<p class="txt">'+hlNums(s.p)+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'')+
       (s.anim?'<div id="how"></div>':'')+(ph?'<div class="phs">'+ph+'</div>':'')+'<span id="cd" hidden></span>';
@@ -1406,7 +1407,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     const s=stt.s,n=P.steps.length,nx=P.steps[stt.idx+1];let h;
     if(stt.mode==='wait'){
       h=stepNav(P,stt.idx,stt.idx)+'<div class="lbl">In attesa · niente da fare adesso</div><div class="cd" id="cd"></div><p class="sub">Prossimo passaggio: '+fmtT(s.at)+'</p><h1>'+s.h+'</h1><p class="txt">'+s.p+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
-    }else{
+    }else if(s.wait&&!s.timer){h=stepNav(P,stt.idx,stt.idx)+'<div class="lbl">Attesa finita alle '+hm(s.at)+'</div><div class="clockbox over"><span class="cd" id="cd"></span></div><p class="msg good">Il conteggio va avanti finché non premi Fatto: quando sei pronto per il passaggio dopo ('+(nx?nx.h:'')+'), premi Fatto e gli orari successivi si spostano.</p><h1>'+s.h+'</h1><p class="txt">'+s.p+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'')}
+    else{
       h=stepNav(P,stt.idx,stt.idx)+'<h1>'+s.h+'</h1>'+figHtml(s.fig)+weighHtml(s)+'<p class="txt">'+hlNums(s.p)+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
       if(s.timer)h+='<div class="clockbox '+stt.mode+'"><span class="cd" id="cd"></span><button type="button" class="btn ghost small" data-act="retimer">Riavvia timer</button></div>'+(s.wait?'':'<p class="sub" id="elap"></p>')+
         (stt.mode==='over'?'<p class="msg good">Tempo previsto finito: il conteggio va avanti, così si registra quanto ci hai messo davvero. Quando hai finito, premi Fatto.</p>':'<p class="sub">Non serve aspettare il timer: se hai già finito, premi Fatto.</p>');
