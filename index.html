@@ -335,7 +335,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='16/12 14:35';
+  const VERSION='16/12 16:10';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1401,7 +1401,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       (s.anim?'<div id="how"></div>':'')+(ph?'<div class="phs">'+ph+'</div>':'')+'<span id="cd" hidden></span>';
   }
   function nowHtml(P,stt){
-    const uB=(()=>{const u=SES.undo;if(!u||!SES.done[u.id]||SES.done[u.id]!==u.at)return '';const us=P.steps.find(z=>z.id===u.id);if(!us)return '';return '<button type="button" class="btn ghost small" data-act="undo">Annulla Fatto: '+us.h+'</button>'})();
+    const uB=(()=>{const st=undoStack(),u=st[st.length-1];if(!u)return '';const us=P.steps.find(z=>z.id===u.id);if(!us)return '';return '<button type="button" class="btn ghost small" data-act="undo">↶ Annulla, torna a: '+us.h+'</button>'})();
     if(stt.mode==='end')return uB+judgeHtml(P)+abortBtn();
     const s=stt.s,n=P.steps.length,nx=P.steps[stt.idx+1];let h;
     if(stt.mode==='wait'){
@@ -1782,9 +1782,10 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
   /* ---- Azioni ---- */
-  function complete(id){const nw=Date.now();SES.undo={id:id,since:SES.cur&&SES.cur.id===id?SES.cur.since:nw,act:SES.act&&SES.act[id]?SES.act[id]:null,logN:(SES.log||[]).length,at:nw};if(SES.cur&&SES.cur.id===id){const P=build(SES.inp,SES.t0,SES),x=P.steps.find(z=>z.id===id);if(x&&x.timer&&!x.wait&&x.dur){const mn=Math.round((nw-SES.cur.since)/6000)/10;if(mn<=x.dur*2.5+15){SES.act=SES.act||{};SES.act[id]={min:mn,plan:x.dur}}}}SES.done[id]=nw;if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
+  function undoStack(){if(!SES.undos)SES.undos=SES.undo?[SES.undo]:[];SES.undos=SES.undos.filter(u=>SES.done[u.id]&&SES.done[u.id]===u.at);return SES.undos}
+  function complete(id){const nw=Date.now();const uu={id:id,since:SES.cur&&SES.cur.id===id?SES.cur.since:nw,act:SES.act&&SES.act[id]?SES.act[id]:null,logN:(SES.log||[]).length,at:nw};const stk=undoStack();stk.push(uu);if(stk.length>30)stk.shift();SES.undo=uu;if(SES.cur&&SES.cur.id===id){const P=build(SES.inp,SES.t0,SES),x=P.steps.find(z=>z.id===id);if(x&&x.timer&&!x.wait&&x.dur){const mn=Math.round((nw-SES.cur.since)/6000)/10;if(mn<=x.dur*2.5+15){SES.act=SES.act||{};SES.act[id]={min:mn,plan:x.dur}}}}SES.done[id]=nw;if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
   /* Annulla l'ultimo Fatto: il passaggio torna attivo con il suo timer com'era */
-  function undoLast(){const u=SES&&SES.undo;if(!u||!SES.done[u.id]||SES.done[u.id]!==u.at)return;delete SES.done[u.id];if(SES.act){if(u.act)SES.act[u.id]=u.act;else delete SES.act[u.id]}if(SES.log&&SES.log.length>u.logN)SES.log.length=u.logN;SES.cur={id:u.id,since:u.since};SES.fired=SES.fired||{};const P=build(SES.inp,SES.t0,SES),i=P.steps.findIndex(z=>z.id===u.id),nx=P.steps[i+1];if(nx){delete SES.fired[nx.id];delete SES.fired['at:'+nx.id]}delete SES.undo;PEEK=null;saveSes();lastSig='';render()}
+  function undoLast(){if(!SES)return;const stk=undoStack(),u=stk.pop();if(!u)return;delete SES.done[u.id];if(SES.act){if(u.act)SES.act[u.id]=u.act;else delete SES.act[u.id]}if(SES.log&&SES.log.length>u.logN)SES.log.length=u.logN;SES.cur={id:u.id,since:u.since};SES.fired=SES.fired||{};const P=build(SES.inp,SES.t0,SES),i=P.steps.findIndex(z=>z.id===u.id),nx=P.steps[i+1];if(nx){delete SES.fired[nx.id];delete SES.fired['at:'+nx.id]}SES.undo=stk[stk.length-1]||null;PEEK=null;saveSes();lastSig='';render()}
   function readT(){const d=$('tD'),a=$('tA'),e={};if(d&&d.value!==''&&isFinite(+d.value))e.dough=+d.value;if(a&&a.value!==''&&isFinite(+a.value))e.amb=+a.value;return e}
   document.addEventListener('click',e=>{
     const t=e.target.closest('[data-act],[data-tab],[data-toggle],[data-mixer],[data-qmode],[data-when],[data-startin],[data-brshape],[data-oven],[data-weigh],[data-impshape],[data-fat],[data-lid],[data-open],[data-ans],[data-rate],[data-place],[data-hist]');if(!t)return;
