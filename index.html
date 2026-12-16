@@ -1401,7 +1401,8 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       (s.anim?'<div id="how"></div>':'')+(ph?'<div class="phs">'+ph+'</div>':'')+'<span id="cd" hidden></span>';
   }
   function nowHtml(P,stt){
-    if(stt.mode==='end')return judgeHtml(P)+abortBtn();
+    const uB=(()=>{const u=SES.undo;if(!u||!SES.done[u.id]||SES.done[u.id]!==u.at)return '';const us=P.steps.find(z=>z.id===u.id);if(!us)return '';return '<button type="button" class="btn ghost small" data-act="undo">Annulla Fatto: '+us.h+'</button>'})();
+    if(stt.mode==='end')return uB+judgeHtml(P)+abortBtn();
     const s=stt.s,n=P.steps.length,nx=P.steps[stt.idx+1];let h;
     if(stt.mode==='wait'){
       h=stepNav(P,stt.idx,stt.idx)+'<div class="lbl">In attesa · niente da fare adesso</div><div class="cd" id="cd"></div><p class="sub">Prossimo passaggio: '+fmtT(s.at)+'</p><h1>'+s.h+'</h1><p class="txt">'+s.p+'</p>'+(s.note?'<p class="note">'+s.note+'</p>':'');
@@ -1423,7 +1424,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     if(nx)h+='<p class="next">Poi: <b>'+nx.h+'</b>'+(nx.wait?' · '+fmtT(nx.at):'')+'</p>';
     h+=prepNext(P,stt);
     h+=abortBtn();
-    return h;
+    return uB+h;
   }
   function fstText(P){
     const F=P.F,now=Date.now(),l=(SES.log||[]),last=l.length?l[l.length-1].t:0,pc=Math.min(100,Math.round(F.now/F.need*100));
@@ -1781,7 +1782,9 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
   /* ---- Azioni ---- */
-  function complete(id){const nw=Date.now();if(SES.cur&&SES.cur.id===id){const P=build(SES.inp,SES.t0,SES),x=P.steps.find(z=>z.id===id);if(x&&x.timer&&!x.wait&&x.dur){const mn=Math.round((nw-SES.cur.since)/6000)/10;if(mn<=x.dur*2.5+15){SES.act=SES.act||{};SES.act[id]={min:mn,plan:x.dur}}}}SES.done[id]=nw;if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
+  function complete(id){const nw=Date.now();SES.undo={id:id,since:SES.cur&&SES.cur.id===id?SES.cur.since:nw,act:SES.act&&SES.act[id]?SES.act[id]:null,logN:(SES.log||[]).length,at:nw};if(SES.cur&&SES.cur.id===id){const P=build(SES.inp,SES.t0,SES),x=P.steps.find(z=>z.id===id);if(x&&x.timer&&!x.wait&&x.dur){const mn=Math.round((nw-SES.cur.since)/6000)/10;if(mn<=x.dur*2.5+15){SES.act=SES.act||{};SES.act[id]={min:mn,plan:x.dur}}}}SES.done[id]=nw;if(id==='out'&&!isOut(SES))addLog(SES,{k:'out',amb:num(SES.inp.room2,18)});saveSes();render()}
+  /* Annulla l'ultimo Fatto: il passaggio torna attivo con il suo timer com'era */
+  function undoLast(){const u=SES&&SES.undo;if(!u||!SES.done[u.id]||SES.done[u.id]!==u.at)return;delete SES.done[u.id];if(SES.act){if(u.act)SES.act[u.id]=u.act;else delete SES.act[u.id]}if(SES.log&&SES.log.length>u.logN)SES.log.length=u.logN;SES.cur={id:u.id,since:u.since};SES.fired=SES.fired||{};const P=build(SES.inp,SES.t0,SES),i=P.steps.findIndex(z=>z.id===u.id),nx=P.steps[i+1];if(nx){delete SES.fired[nx.id];delete SES.fired['at:'+nx.id]}delete SES.undo;PEEK=null;saveSes();lastSig='';render()}
   function readT(){const d=$('tD'),a=$('tA'),e={};if(d&&d.value!==''&&isFinite(+d.value))e.dough=+d.value;if(a&&a.value!==''&&isFinite(+a.value))e.amb=+a.value;return e}
   document.addEventListener('click',e=>{
     const t=e.target.closest('[data-act],[data-tab],[data-toggle],[data-mixer],[data-qmode],[data-when],[data-startin],[data-brshape],[data-oven],[data-weigh],[data-impshape],[data-fat],[data-lid],[data-open],[data-ans],[data-rate],[data-place],[data-hist]');if(!t)return;
@@ -1833,6 +1836,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
     else if(a==='peekprev'||a==='peeknext'){const P=build(SES.inp,SES.t0,SES),stt=state(P),cur=PEEK==null?stt.idx:PEEK;PEEK=clamp(cur+(a==='peekprev'?-1:1),0,P.steps.length-1);if(PEEK===stt.idx)PEEK=null;render();$('view').scrollTop=0}
     else if(a==='peeknow'){PEEK=null;render();$('view').scrollTop=0}
     else if(a==='done'){PEEK=null;const stt=state(build(SES.inp,SES.t0,SES));if(stt.s)complete(stt.s.id);$('view').scrollTop=0}
+    else if(a==='undo'){undoLast()}
     else if(a==='retimer'){SES.cur.since=Date.now();const stt=state(build(SES.inp,SES.t0,SES));if(stt.s)delete SES.fired[stt.s.id];saveSes();ensureAudio();lastSig='';tick()}
     else if(a==='sum'){PEEK=null;view='sum';render();$('view').scrollTop=0}
     else if(a==='back'){view='now';confirmEnd=false;render();$('view').scrollTop=0}
