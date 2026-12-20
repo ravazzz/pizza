@@ -104,6 +104,7 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .qb{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:14px 6px;cursor:pointer}
 .qb.on{background:var(--ember);border-color:var(--ember);color:#fff}
 .fig{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 8px 4px;margin:6px 0 12px}.fig svg{width:100%;height:auto;display:block}
+#rec{position:fixed;inset:0;background:#000;z-index:210;display:flex;align-items:center;justify-content:center}#rec video{width:100%;height:100%;object-fit:cover}#rec .rtop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) 16px 10px;color:#fff;font:600 17px system-ui}#rec.on .rtime{color:#ff5a4e}#rec .rx{background:rgba(0,0,0,.4);color:#fff;border:0;border-radius:50%;width:42px;height:42px;font-size:20px}#rec .rbot{position:absolute;bottom:0;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0 max(22px,env(safe-area-inset-bottom));color:#fff;font:14px system-ui}#rec .rbtn{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#e53935;transition:.2s}#rec.on .rbtn{border-radius:18px;width:62px;height:62px;margin:6px}
 #phv{position:fixed;inset:0;background:rgba(20,14,10,.94);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px}
 #phv img,#phv video{max-width:100%;max-height:100%;border-radius:10px;object-fit:contain}#phv video{max-height:calc(100% - 130px)}
 #phv button{position:absolute;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:999px;font:inherit;line-height:1;cursor:pointer}
@@ -341,7 +342,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='19/12 18:25';
+  const VERSION='20/12 17:45';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1013,6 +1014,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){if(e.target.closest&&e.target.closest('input,canvas,.weigh'))return;const b=document.querySelector('[data-act='+(dx<0?'peeknext':'peekprev')+']');if(b&&!b.disabled)b.click()}},{passive:true});}
   window.lvNotif=function(){lastSig='';render()};
   window.lvBack=function(){
+    if(document.getElementById('rec')&&window.__recClose){window.__recClose();return true}
     {if(document.getElementById('phv')){pvClose();return true}}
     if(SES&&PEEK!=null&&view!=='sum'){PEEK=null;render();return true}
     if(SES&&view==='sum'){view='now';confirmEnd=false;render();return true}
@@ -1912,7 +1914,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       addLog(SES,e);render();
     }
     else if(a==='photo'){photoKey=t.dataset.pk||'';$('pick').value='';$('pick').click()}
-    else if(a==='video'){photoKey=t.dataset.pk||'';$('pickv').value='';$('pickv').click()}
+    else if(a==='video'){recVideo(t.dataset.pk||'')}
     else if(a==='hist'){screen='hist';confirmEnd=false;render();$('view').scrollTop=0}
     else if(a==='hdel'){if(!confirmEnd){confirmEnd=true;render()}else{const H=HIST[histSel];(H.photos||[]).forEach(phDel);HIST.splice(histSel,1);saveHist();confirmEnd=false;screen='hist';render()}}
     else if(a==='places'){screen='places';render();$('view').scrollTop=0}
@@ -1952,12 +1954,41 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
       .catch(()=>{});
   });
   $('pickv').addEventListener('change',e=>{
-    const f=e.target.files&&e.target.files[0];if(!f||!SES)return;
-    const ses=SES,key=photoKey,t0p=Date.now();
-    let tm=null;try{if(ses.cur&&ses.cur.id===key){const x=build(ses.inp,ses.t0,ses).steps.find(z=>z.id===key);tm={el:t0p-ses.cur.since,plan:x&&x.timer?x.dur:0}}}catch(e){}
-    poster(f).then(pp=>{const k='f'+Date.now();phCache[k]=pp.img;return IDB.put(k+'v',f).then(()=>IDB.put(k,pp.img)).then(()=>{ses.photos=ses.photos||[];ses.photos.push({k:k,s:key,t:t0p,tm:tm,v:1,dur:Math.round(pp.dur)});saveSes();const sc=$('view').scrollTop;lastSig='';render();$('view').scrollTop=sc})})
-      .catch(()=>{alert('Non sono riuscito a salvare il video (forse è troppo lungo per lo spazio del telefono).')});
+    const f=e.target.files&&e.target.files[0];if(!f||!SES)return;saveVideo(f,photoKey,Date.now(),0);
   });
+  function saveVideo(f,key,t0p,durKnown){
+    const ses=SES;if(!ses)return;
+    let tm=null;try{if(ses.cur&&ses.cur.id===key){const x=build(ses.inp,ses.t0,ses).steps.find(z=>z.id===key);tm={el:t0p-ses.cur.since,plan:x&&x.timer?x.dur:0}}}catch(e){}
+    poster(f).then(pp=>{const k='f'+Date.now();phCache[k]=pp.img;return IDB.put(k+'v',f).then(()=>IDB.put(k,pp.img)).then(()=>{ses.photos=ses.photos||[];ses.photos.push({k:k,s:key,t:t0p,tm:tm,v:1,dur:Math.round(durKnown||pp.dur)});saveSes();const sc=$('view').scrollTop;lastSig='';render();$('view').scrollTop=sc})})
+      .catch(()=>{alert('Non sono riuscito a salvare il video (forse è troppo lungo per lo spazio del telefono).')});
+  }
+  /* Registrazione video dentro l'app: anteprima della fotocamera, un tasto per iniziare e fermare, massimo 2 minuti */
+  function recVideo(key){
+    if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)){photoKey=key;$('pickv').value='';$('pickv').click();return}
+    const d=document.createElement('div');d.id='rec';
+    d.innerHTML='<video autoplay muted playsinline></video><div class="rtop"><span class="rtime">Pronto</span><button type="button" class="rx" aria-label="Chiudi">✕</button></div><div class="rbot"><button type="button" class="rbtn" aria-label="Registra"></button><span class="rhint">Tocca per registrare</span></div>';
+    document.body.appendChild(d);
+    const v=d.querySelector('video'),btn=d.querySelector('.rbtn'),tl=d.querySelector('.rtime'),hint=d.querySelector('.rhint');
+    let stream=null,mr=null,chunks=[],t0=0,iv=null,done=false,startAt=0;
+    const close=()=>{done=true;window.__recClose=null;clearInterval(iv);try{if(mr&&mr.state!=='inactive')mr.stop()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());d.remove()};
+    d.querySelector('.rx').onclick=()=>{mr=null;close()};
+    window.__recClose=()=>{mr=null;close()};
+    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:true})
+      .catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}))
+      .then(st=>{if(done){st.getTracks().forEach(t=>t.stop());return}stream=st;v.srcObject=st;v.play().catch(()=>{})})
+      .catch(()=>{close();alert('Non riesco ad aprire la fotocamera dentro l\'app (permesso negato?). Apro la videocamera del telefono.');photoKey=key;$('pickv').value='';$('pickv').click()});
+    btn.onclick=()=>{
+      if(!stream)return;
+      if(!mr){
+        const types=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'],ty=types.find(x=>{try{return MediaRecorder.isTypeSupported(x)}catch(e){return false}})||'';
+        try{mr=new MediaRecorder(stream,ty?{mimeType:ty,videoBitsPerSecond:2500000}:{videoBitsPerSecond:2500000})}catch(e){mr=new MediaRecorder(stream)}
+        chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+        mr.onstop=()=>{if(!chunks.length){close();return}const sec=(Date.now()-t0)/1000,b=new Blob(chunks,{type:(mr&&mr.mimeType)||ty||'video/webm'});close();saveVideo(b,key,startAt,sec)};
+        startAt=Date.now();t0=Date.now();mr.start(1000);d.classList.add('on');hint.textContent='Tocca per fermare';
+        iv=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);tl.textContent='● '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=120)btn.onclick()},250);
+      }else{const m=mr;btn.onclick=null;try{m.stop()}catch(e){close()}}
+    };
+  }
   $('loadb').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)restore(f)});
   $('view').addEventListener('input',e=>{
     const el=e.target;

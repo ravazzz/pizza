@@ -16,6 +16,7 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -32,7 +33,9 @@ import java.util.ArrayList;
  *  l'app aggiunge avvisi programmati nel telefono, salvataggio file e foto dalla fotocamera. */
 public class MainActivity extends Activity {
     static final String URL = "https://ravazzz.github.io/pizza/";
-    static final int REQ_FILE = 1, REQ_NOTIF = 2;
+    static final int REQ_FILE = 1, REQ_NOTIF = 2, REQ_CAM = 3, REQ_CAMFILE = 4;
+    PermissionRequest pendingPerm;
+    Intent pendingChooser, pendingPlain;
     WebView wv;
     ValueCallback<Uri[]> fileCb;
     Uri photoUri;
@@ -61,6 +64,20 @@ public class MainActivity extends Activity {
             }
         });
         wv.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest req) {
+                runOnUiThread(() -> {
+                    ArrayList<String> need = new ArrayList<>();
+                    for (String r : req.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.CAMERA);
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.RECORD_AUDIO);
+                    }
+                    if (need.isEmpty()) { req.grant(req.getResources()); return; }
+                    if (pendingPerm != null) pendingPerm.deny();
+                    pendingPerm = req;
+                    requestPermissions(need.toArray(new String[0]), REQ_CAM);
+                });
+            }
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
@@ -97,6 +114,12 @@ public class MainActivity extends Activity {
                         if (p.isCaptureEnabled()) chooser = cam;
                         else chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
                     } catch (Exception e) { photoUri = null; }
+                }
+                if ((img || vid) && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    pendingChooser = chooser;
+                    pendingPlain = Intent.createChooser(pick, vid ? "Video" : "Foto");
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMFILE);
+                    return true;
                 }
                 try { startActivityForResult(chooser, REQ_FILE); }
                 catch (Exception e) { fileCb = null; cb.onReceiveValue(null); return false; }
@@ -137,6 +160,23 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int rc, String[] p, int[] g) {
+        if (rc == REQ_CAM && pendingPerm != null) {
+            ArrayList<String> ok = new ArrayList<>();
+            for (String r : pendingPerm.getResources()) {
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) ok.add(r);
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) ok.add(r);
+            }
+            if (ok.isEmpty()) pendingPerm.deny(); else pendingPerm.grant(ok.toArray(new String[0]));
+            pendingPerm = null;
+            return;
+        }
+        if (rc == REQ_CAMFILE && pendingChooser != null) {
+            Intent it = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED ? pendingChooser : pendingPlain;
+            pendingChooser = null; pendingPlain = null;
+            try { startActivityForResult(it, REQ_FILE); }
+            catch (Exception e) { if (fileCb != null) { fileCb.onReceiveValue(null); fileCb = null; } }
+            return;
+        }
         if (wv != null) wv.evaluateJavascript("window.lvNotif&&lvNotif()", null);
     }
 
