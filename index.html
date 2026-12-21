@@ -93,7 +93,7 @@ ul.rules li{padding-left:14px;border-left:3px solid var(--ember-soft)}
 .tab{font:inherit;font-weight:700;font-size:.85rem;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 2px;cursor:pointer}
 .tab.on{background:var(--ember);color:#fff}
 .sched td{padding:6px 4px}.sched tr.key td{font-weight:700}.sched tr:not(.key) td{color:var(--muted)}
-.stepnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0;border-bottom:1px solid var(--line)}.stepnav .snt{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;line-height:1.25}.stepnav .snt small{font-size:13px;color:var(--muted,#777)}.stepnav .snt b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stepnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0;border-bottom:1px solid var(--line)}.stepnav .snt{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;line-height:1.25}.stepnav .snt .snp{font-weight:700;color:var(--accent,#a0522d);text-transform:uppercase;letter-spacing:.04em;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stepnav .snt small{font-size:13px;color:var(--muted,#777)}.stepnav .snt b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stepnav span{font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;flex:1}
 .snb{width:48px;height:48px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ember);font-size:1.9rem;line-height:1;cursor:pointer;flex:none}
 .snb:disabled{opacity:.3;cursor:default}
@@ -342,7 +342,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   const saveS=()=>store.set('lv-set',S);
   const saveSes=()=>store.set('lv-all',ALL);
 
-  const VERSION='21/12 08:20';
+  const VERSION='21/12 08:30';
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---- I tuoi posti: dove sta l'impasto, con la temperatura tipica. c = posto freddo (frigo, cella) ---- */
@@ -1449,7 +1449,7 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px soli
   function stepNav(P,i,cur){
     const n=P.steps.length;
     const s=P.steps[i]||{},PHN={pre:'Preparazione',impasto:'Impasto',lievitazione:'Lievitazione',forma:'Formatura',forno:'Forno'};
-    return '<div class="stepnav"><button type="button" class="snb" data-act="peekprev"'+(i<=0?' disabled':'')+' aria-label="Passaggio precedente">‹</button><span class="snt"><small>'+(i===cur?'Adesso · ':'')+(PHN[s.phase]||'')+' · '+(i+1)+' di '+n+'</small><b>'+(s.h||'')+'</b></span><button type="button" class="snb" data-act="peeknext"'+(i>=n-1?' disabled':'')+' aria-label="Passaggio successivo">›</button></div>';
+    return '<div class="stepnav"><button type="button" class="snb" data-act="peekprev"'+(i<=0?' disabled':'')+' aria-label="Passaggio precedente">‹</button><span class="snt"><small class="snp">'+esc((P.r&&P.r.P&&P.r.P.name)||'')+'</small><small>'+(i===cur?'Adesso · ':'')+(PHN[s.phase]||'')+' · '+(i+1)+' di '+n+'</small><b>'+(s.h||'')+'</b></span><button type="button" class="snb" data-act="peeknext"'+(i>=n-1?' disabled':'')+' aria-label="Passaggio successivo">›</button></div>';
   }
   function peekHtml(P,stt,i){
     const s=P.steps[i],dn=SES.done[s.id],a=SES.act&&SES.act[s.id];
